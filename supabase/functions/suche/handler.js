@@ -14,7 +14,8 @@ export function createHandler({ env, fetch, now = Date.now }) {
 
   async function getToken(fresh) {
     if (!fresh && token && token.until > now()) return token.value;
-    const id = env("SPOTIFY_CLIENT_ID"), secret = env("SPOTIFY_CLIENT_SECRET"), refresh = env("SPOTIFY_REFRESH_TOKEN");
+    const read = (name) => (env(name) ?? "").trim(); // beim Kopieren rutscht leicht ein Leerzeichen mit
+    const id = read("SPOTIFY_CLIENT_ID"), secret = read("SPOTIFY_CLIENT_SECRET"), refresh = read("SPOTIFY_REFRESH_TOKEN");
     if (!id || !secret) throw new Error("Spotify-Zugangsdaten fehlen");
     const res = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST",
@@ -22,7 +23,12 @@ export function createHandler({ env, fetch, now = Date.now }) {
       body: new URLSearchParams(refresh ? { grant_type: "refresh_token", refresh_token: refresh } : { grant_type: "client_credentials" }),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) throw new Error("Spotify-Anmeldung: " + res.status);
+    if (!res.ok) {
+      // Nur Fehlergrund und Form der Werte, nie die Werte selbst.
+      const reason = (await res.json().catch(() => ({}))).error;
+      const form = (v) => (/^[0-9a-f]{32}$/.test(v) ? "ok" : v.length + " Zeichen statt 32");
+      throw new Error(`Spotify-Anmeldung: ${res.status} ${reason}, ID ${form(id)}, Secret ${form(secret)}, gleich: ${id === secret}`);
+    }
     const data = await res.json();
     token = { value: data.access_token, until: now() + (data.expires_in - 60) * 1000 };
     return token.value;
@@ -35,7 +41,7 @@ export function createHandler({ env, fetch, now = Date.now }) {
       signal: AbortSignal.timeout(5000),
     });
     if (res.status === 401 && !fresh) return search(q, true);
-    if (!res.ok) throw new Error("Spotify-Suche: " + res.status);
+    if (!res.ok) throw new Error("Spotify-Suche: " + res.status + " " + (await res.text()).slice(0, 200));
     const data = await res.json();
     return (data.tracks?.items ?? []).filter(Boolean).slice(0, 10).map((t) => {
       const images = t.album?.images ?? [];
