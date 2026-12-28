@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const { rpc, search, playlist, store, el, ready } = window.MW;
+  const { rpc, search, playlist, store, el, icon, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
   const TABS = [["offen", "Offen"], ["spaeter", "Kommt noch"], ["gespielt", "Gespielt"], ["nein", "Nein"]];
   const SORTS = [["anzahl", "Anzahl"], ["neueste", "Neueste"], ["passt", "Passt jetzt"], ["bpm", "BPM"], ["interpret", "Interpret"], ["eigene", "Eigene"]];
@@ -107,22 +107,6 @@
   const time = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   const knopf = (text, cls, onclick) => el("button", { type: "button", class: "knopf " + cls, disabled: !online, onclick }, text);
   const mmss = (sec) => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
-
-  // Zeichen der Knöpfe als Linien, damit sie in jeder Größe scharf sind
-  const ICON = {
-    spaeter: "M4 6h10M4 11h10M4 16h6M17 12v8M13 16h8",
-    gespielt: "M5 12.5l4.5 4.5L19 7.5",
-    nein: "M6.5 6.5l11 11M17.5 6.5l-11 11",
-    offen: "M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10",
-  };
-  function icon(name) {
-    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    p.setAttribute("d", ICON[name]);
-    svg.append(p);
-    return svg;
-  }
 
   function row(e) {
     const keys = (ev) => {

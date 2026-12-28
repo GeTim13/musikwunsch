@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://i.scdn.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#120b04">
+<meta name="theme-color" content="#0b0703">
 <title>Musikwunsch · Kastenkeller</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="gast">
 <button class="meldung" id="meldung" type="button" aria-live="assertive" hidden></button>
 <main>
   <h1>Wünsch dir was!</h1>
-  <p class="laeuft" id="laeuft" role="status" hidden></p>
-  <p class="hinweis" id="hinweis" role="status" hidden></p>
+  <p class="jetzt" id="laeuft" role="status" hidden></p>
+  <p class="hinweis glas" id="hinweis" role="status" hidden></p>
 
-  <form id="formular" novalidate hidden>
+  <form class="glas" id="formular" novalidate hidden>
     <label class="mitte" for="suche" id="suche-label">Such dein Lied für die Silvesternacht</label>
     <input class="suche" id="suche" type="search" placeholder="Lied oder Interpret" maxlength="80" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <div class="liste" id="treffer" aria-live="polite"></div>
@@ -34,7 +34,7 @@
     </div>
   </form>
 
-  <section class="fertig" id="fertig" hidden>
+  <section class="fertig glas" id="fertig" hidden>
     <h2 id="fertig-titel" tabindex="-1">Ist beim DJ!</h2>
     <p id="fertig-lied"></p>
     <button class="zweit" id="nochmal" type="button">Noch ein Lied wünschen</button>
@@ -42,13 +42,13 @@
 
   <p class="mitte" id="rest"></p>
 
-  <section id="meine" class="liste" hidden>
+  <section id="meine" class="glas" hidden>
     <h2>Deine Wünsche</h2>
     <div class="liste" id="meine-liste"></div>
   </section>
 </main>
 <script src="config.js"></script>
-<script src="api.js?v=6"></script>
-<script src="gast.js?v=6"></script>
+<script src="api.js?v=7"></script>
+<script src="gast.js?v=7"></script>
 </body>
 </html>

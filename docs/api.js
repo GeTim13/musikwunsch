@@ -40,5 +40,20 @@
     n.append(...children.filter((c) => c != null));
     return n;
   }
-  window.MW = { rpc, search, playlist, store, el, ready: Boolean(url && key) };
+  // Zeichen der Knöpfe als Linien, damit sie in jeder Größe scharf sind
+  const ICON = {
+    spaeter: "M4 6h10M4 11h10M4 16h6M17 12v8M13 16h8",
+    gespielt: "M5 12.5l4.5 4.5L19 7.5",
+    nein: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+    offen: "M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10",
+  };
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", ICON[name]);
+    svg.append(p);
+    return svg;
+  }
+  window.MW = { rpc, search, playlist, store, el, icon, ready: Boolean(url && key) };
 })();

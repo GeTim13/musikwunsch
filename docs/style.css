@@ -1,14 +1,10 @@
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(assets/barlow-600.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(assets/barlow-700.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; src: url(assets/barlow-800i.woff2) format("woff2"); font-display: swap; }
-
 @font-face { font-family: Inter; font-weight: 100 900; src: url(assets/inter.woff2) format("woff2"); font-display: swap; }
 
-:root { --gold: #ffb52e; --creme: #f8e0b9; --sand: #dcc08f; --dunkel: #120b04; --karte: rgba(18, 11, 4, .9); --braun: #2f2110; --braun2: #5a4019; }
+:root { --gold: #ffb52e; --creme: #f8e0b9; --sand: #dcc08f; --dunkel: #120b04; --karte: rgba(18, 11, 4, .9); --braun: #2f2110; --braun2: #5a4019; --grau: #fff1d8; --linie: rgba(255, 255, 255, .2); --rille: rgba(0, 0, 0, .34); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--dunkel); -webkit-text-size-adjust: 100%; }
-body { margin: 0; color: var(--creme); font: 600 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; min-height: 100dvh; }
+body { margin: 0; color: #fff; font: 500 16px/1.3 Inter, system-ui, sans-serif; min-height: 100dvh; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--dunkel); }
 h1 { margin: 0; font-size: 50px; line-height: 1; font-weight: 800; font-style: italic; text-transform: uppercase; }
 p { margin: 0; }
@@ -21,34 +17,55 @@ button:disabled { opacity: .5; cursor: default; }
 .neben { color: var(--sand); overflow-wrap: anywhere; }
 .gold { background: var(--gold); color: var(--dunkel); }
 
-/* ---------- Gäste ---------- */
-.gast { position: relative; }
-/* Das Schild an der Tür ist das Logo: Bild oben verankert, darunter beginnt der Text. */
-.gast::before { position: absolute; background: linear-gradient(transparent 640px, var(--dunkel) 812px), linear-gradient(90deg, var(--dunkel) calc(50% - 421px), transparent calc(50% - 260px), transparent calc(50% + 260px), var(--dunkel) calc(50% + 421px)), url(assets/tuer.webp) 50% 0 / 842px auto no-repeat, var(--dunkel); }
-.gast main { max-width: 440px; margin: 0 auto; padding: 176px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
-.gast h1, .gast .mitte { text-align: center; }
-.gast input { width: 100%; height: 52px; border-radius: 10px; padding: 0 16px; font-size: 20px; }
-.gast .suche { border: 0; background: var(--creme); color: var(--dunkel); font-weight: 700; font-size: 22px; }
-.gast .suche::placeholder { color: #6b5433; }
-.gast .feld { border: 2px solid var(--creme); background: var(--karte); }
-.gast .feld::placeholder { color: var(--sand); }
-.gast form { display: flex; flex-direction: column; gap: 10px; }
-.gast .liste { display: flex; flex-direction: column; gap: 8px; }
-.gast .lied { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 9px 14px 9px 9px; text-align: left; background: var(--karte); }
-.gast .lied .cover { width: 48px; height: 48px; }
+/* ---------- Gäste: gleicher Look wie die DJ-Ansicht ---------- */
+.gast::before { background: #0b0703 url(assets/silvester.webp) 50% -448px / 1060px auto no-repeat; }
+.gast main { max-width: 440px; margin: 0 auto; padding: 150px 12px 28px; display: flex; flex-direction: column; gap: 12px; }
+.gast .glas { padding: 18px 16px; }
+.gast h1 { font-size: 34px; line-height: 1.1; font-weight: 700; font-style: normal; text-transform: none; letter-spacing: -.04em; text-align: center; text-shadow: 0 2px 14px #0b0703, 0 0 4px #0b0703; }
+.gast h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
+.gast .mitte { text-align: center; }
+.gast form, .gast .liste { display: flex; flex-direction: column; gap: 10px; }
+.gast .liste { gap: 0; }
+.gast #freitext, .gast #abschluss { gap: 8px; }
+.gast label { font-weight: 600; }
+.gast input { width: 100%; height: 54px; border: 0; border-radius: 12px; padding: 0 16px; font-size: 18px; font-weight: 600; }
+.gast .suche { background: #fff; color: #170d02; font-size: 20px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.gast .suche::placeholder { color: #6b5b43; }
+.gast .feld { background: rgba(0, 0, 0, .4); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .55); }
+.gast .lied { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 8px 6px; border-radius: 0; text-align: left; background: none; border-bottom: 1px solid var(--linie); transition: background .18s; }
+.gast .lied:last-child { border-bottom: 0; }
+.gast button.lied:active { background: rgba(255, 255, 255, .16); }
+.gast .lied .cover { width: 52px; height: 52px; border-radius: 9px; }
 .gast .lied .text { flex: 1; min-width: 0; }
-.gast .lied .titel { font-size: 22px; }
-.gast .lied .zeichen { font-size: 26px; }
-.gast .lied.gold { background: var(--gold); }
-.gast .lied.gold .neben { color: #4a3206; }
-.gast .senden { height: 62px; font-size: 30px; font-weight: 800; font-style: italic; text-transform: uppercase; }
-.gast .zweit { height: 48px; background: var(--karte); border: 2px solid var(--creme); font-weight: 700; font-size: 20px; }
-.gast .hinweis { padding: 14px 16px; border-radius: 10px; background: var(--karte); text-align: center; font-size: 20px; }
-.gast .fertig { padding: 28px 18px; border-radius: 10px; background: var(--karte); display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: 22px; }
-.gast .fertig h2 { margin: 0; font-size: 40px; font-weight: 800; font-style: italic; color: var(--gold); }
+.gast .lied .titel { font-size: 18px; letter-spacing: -.015em; }
+.gast .neben { color: var(--grau); }
+.gast .zeichen { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, .17); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .43); font-size: 21px; line-height: 1; color: #ffc24d; }
+.gast .lied.gold { padding: 8px 10px; border: 0; border-radius: 12px; background: linear-gradient(#ffd88a, #ffb02b); color: #1b1002; }
+.gast .lied.gold .neben { color: #4a2f02; }
+.gast .lied.gold .zeichen { background: #1b1002; }
+.gast .senden { height: 60px; border-radius: 12px; font-size: 21px; font-weight: 700; letter-spacing: -.02em; background: linear-gradient(#ffd88a, #ffb02b); color: #1b1002; box-shadow: inset 0 1.5px 0 #fff3d2, 0 6px 22px rgba(255, 170, 30, .3); }
+.gast .zweit { min-height: 48px; border-radius: 12px; font-size: 17px; font-weight: 600; background: rgba(255, 255, 255, .17); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .43), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.gast .lied + .zweit { margin-top: 10px; }
+.gast .hinweis { text-align: center; font-size: 17px; }
+.gast .liste .hinweis { padding: 8px 4px; }
+.gast .fertig { display: flex; flex-direction: column; gap: 12px; text-align: center; font-size: 18px; }
+.gast .fertig h2 { margin: 0; font-size: 32px; color: #ffd98c; outline: none; }
+.gast #rest { align-self: center; padding: 6px 14px; border-radius: 10px; background: rgba(12, 7, 2, .78); font-size: 15px; font-weight: 600; }
+.gast #rest:empty { display: none; }
+.gast .jetzt { align-self: center; max-width: 100%; padding: 9px 16px; border-radius: 12px; background: rgba(12, 7, 2, .8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .16); text-align: center; overflow-wrap: anywhere; }
+.gast .jetzt b { color: #ffd98c; font-weight: 700; }
+/* Stand der eigenen Wünsche, Zeichen und Farben wie beim DJ */
+.gast .stand { flex: none; max-width: 122px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; line-height: 1.15; color: var(--ton, #fff); }
+.stand svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stand-spaeter { --ton: #ffd98c; } .stand-gespielt { --ton: #a5efb8; } .stand-nein { --ton: #ffb3a4; }
+.gast .meldung { position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(416px, calc(100% - 24px)); padding: 16px 18px; border-radius: 14px; background: linear-gradient(#ffd88a, #ffb02b); color: #1b1002; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; box-shadow: 0 10px 36px rgba(0, 0, 0, .7), inset 0 1.5px 0 #fff3d2; }
+@media (min-width: 1060px) {
+  .gast::before { background-size: 100% auto; background-position: 50% calc(90px - 48.4vw); }
+  .gast main { padding-top: calc(6.5vw + 108px); }
+}
 
 /* ---------- DJ: Glas über dem Türfoto ---------- */
-.dj { user-select: none; font: 500 16px/1.25 Inter, system-ui, sans-serif; color: #fff; --grau: #fff1d8; --linie: rgba(255, 255, 255, .2); --rille: rgba(0, 0, 0, .34); }
+.dj { user-select: none; }
 .dj::before { background: #0b0703 url(assets/silvester.webp) 50% calc(100px - 48.4vw) / 100% auto no-repeat; }
 .dj main { padding: 22px 28px 26px; }
 .dj #app { display: flex; flex-direction: column; gap: 16px; }
@@ -156,17 +173,3 @@ button:disabled { opacity: .5; cursor: default; }
 }
 @media (max-width: 385px) { .aktionen svg { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .glas { background: #1a120a; backdrop-filter: none; } .glas::after { display: none; } }
-.gast h1, .gast label, .gast #rest { text-shadow: 0 1px 3px #120b04, 0 0 10px #120b04, 0 0 18px #120b04; }
-
-/* Stand der eigenen Wünsche */
-.gast h2 { margin: 14px 0 0; font-size: 28px; font-weight: 800; font-style: italic; text-shadow: 0 1px 3px #120b04, 0 0 10px #120b04; }
-.gast .fertig h2 { text-shadow: none; }
-.gast #meine .lied { border-radius: 10px; }
-.gast .stand { flex: none; max-width: 118px; text-align: right; font-size: 18px; font-weight: 700; }
-.gast .stand-spaeter .stand, .gast .stand-gespielt .stand { color: var(--gold); }
-.gast .stand-nein .stand { color: #ffb3a6; }
-.gast .meldung { position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(400px, calc(100% - 24px)); padding: 16px 18px; border: 2px solid var(--dunkel); background: var(--gold); color: var(--dunkel); font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; box-shadow: 0 8px 30px rgba(0, 0, 0, .7); }
-
-/* Serato, Jetzt läuft, Playlist */
-.gast .laeuft { align-self: center; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: var(--karte); text-align: center; font-size: 20px; overflow-wrap: anywhere; }
-.gast .laeuft b { color: var(--gold); font-weight: 700; }

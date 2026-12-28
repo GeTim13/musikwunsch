@@ -3,7 +3,7 @@
   // Rückkehr von der Spotify-Anmeldung des DJs: gehört nicht auf die Gäste-Seite
   if (new URLSearchParams(location.search).get("state")?.startsWith("dj-")) return location.replace("verbinden.html" + location.search);
 
-  const { rpc, search, store, el, ready } = window.MW;
+  const { rpc, search, store, el, icon, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
   const clock = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
@@ -51,7 +51,7 @@
     $("meine-liste").replaceChildren(...wishes.map((w) => el("div", { class: "lied stand-" + w.status },
       w.cover ? el("img", { class: "cover", src: w.cover, alt: "", width: 48, height: 48 }) : el("span", { class: "cover" }),
       el("span", { class: "text" }, el("div", { class: "titel" }, w.title), el("div", { class: "neben" }, w.artist)),
-      el("span", { class: "stand" }, STAND[w.status](w)))));
+      el("span", { class: "stand" }, w.status === "offen" ? null : icon(w.status), STAND[w.status](w)))));
     let known = {};
     try { known = JSON.parse(store.get("mw-stand")) ?? {}; } catch { /* unlesbar: neu anfangen */ }
     const news = wishes.filter((w) => NEWS[w.status] && (known[w.id] ?? "offen") !== w.status).map((w) => NEWS[w.status](w));
