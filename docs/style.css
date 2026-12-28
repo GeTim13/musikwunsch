@@ -20,8 +20,10 @@ button:disabled { opacity: .5; cursor: default; }
 .gold { background: var(--gold); color: var(--dunkel); }
 
 /* ---------- Gäste ---------- */
-.gast main { max-width: 440px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
-.gast .logo { width: 150px; height: 110px; align-self: center; }
+.gast { position: relative; }
+/* Das Schild an der Tür ist das Logo: Bild oben verankert, darunter beginnt der Text. */
+.gast::before { position: absolute; background: linear-gradient(transparent 640px, var(--dunkel) 812px), linear-gradient(90deg, var(--dunkel) calc(50% - 421px), transparent calc(50% - 260px), transparent calc(50% + 260px), var(--dunkel) calc(50% + 421px)), url(assets/tuer.webp) 50% 0 / 842px auto no-repeat, var(--dunkel); }
+.gast main { max-width: 440px; margin: 0 auto; padding: 176px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
 .gast h1, .gast .mitte { text-align: center; }
 .gast input { width: 100%; height: 52px; border-radius: 10px; padding: 0 16px; font-size: 20px; }
 .gast .suche { border: 0; background: var(--creme); color: var(--dunkel); font-weight: 700; font-size: 22px; }
@@ -92,3 +94,4 @@ button:disabled { opacity: .5; cursor: default; }
   .dj .aktionen .knopf { flex: 1; }
 }
 .dj #app { display: contents; }
+.gast h1, .gast label, .gast #rest { text-shadow: 0 1px 3px #120b04, 0 0 10px #120b04, 0 0 18px #120b04; }
