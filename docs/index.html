@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://i.scdn.co; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120b04">
+<title>Musikwunsch · Kastenkeller</title>
+<link rel="icon" href="assets/logo.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="gast">
+<main>
+  <img class="logo" src="assets/logo.webp" alt="Kastenkeller">
+  <h1>Wünsch dir was!</h1>
+  <p class="hinweis" id="hinweis" role="status" hidden></p>
+
+  <form id="formular" novalidate hidden>
+    <label class="mitte" for="suche" id="suche-label">Such dein Lied für die Silvesternacht</label>
+    <input class="suche" id="suche" type="search" placeholder="Lied oder Interpret" maxlength="80" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <div class="liste" id="treffer" aria-live="polite"></div>
+    <div id="freitext" class="liste" hidden>
+      <label for="ft-titel">Titel</label>
+      <input class="feld" id="ft-titel" maxlength="200" autocomplete="off">
+      <label for="ft-interpret">Interpret</label>
+      <input class="feld" id="ft-interpret" maxlength="200" autocomplete="off">
+    </div>
+    <div class="liste" id="abschluss" hidden>
+      <label for="gruss">Name oder Gruß (freiwillig)</label>
+      <input class="feld" id="gruss" maxlength="60" autocomplete="off" enterkeyhint="send">
+      <button class="senden gold" id="senden">Ab zum DJ</button>
+    </div>
+  </form>
+
+  <section class="fertig" id="fertig" hidden>
+    <h2 id="fertig-titel" tabindex="-1">Ist beim DJ!</h2>
+    <p id="fertig-lied"></p>
+    <button class="zweit" id="nochmal" type="button">Noch ein Lied wünschen</button>
+  </section>
+
+  <p class="mitte" id="rest"></p>
+</main>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="gast.js"></script>
+</body>
+</html>

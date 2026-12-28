@@ -1,0 +1,94 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(assets/barlow-600.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(assets/barlow-700.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; src: url(assets/barlow-800i.woff2) format("woff2"); font-display: swap; }
+
+:root { --gold: #ffb52e; --creme: #f8e0b9; --sand: #dcc08f; --dunkel: #120b04; --karte: rgba(18, 11, 4, .9); --braun: #2f2110; --braun2: #5a4019; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--dunkel); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--creme); font: 600 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; min-height: 100dvh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--dunkel) url(assets/hintergrund.jpg) 46% 50% / cover; }
+h1 { margin: 0; font-size: 50px; line-height: 1; font-weight: 800; font-style: italic; text-transform: uppercase; }
+p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; border-radius: 10px; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cover { flex: none; border-radius: 6px; background: var(--braun2); object-fit: cover; }
+.titel { font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+.neben { color: var(--sand); overflow-wrap: anywhere; }
+.gold { background: var(--gold); color: var(--dunkel); }
+
+/* ---------- Gäste ---------- */
+.gast main { max-width: 440px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
+.gast .logo { width: 150px; height: 110px; align-self: center; }
+.gast h1, .gast .mitte { text-align: center; }
+.gast input { width: 100%; height: 52px; border-radius: 10px; padding: 0 16px; font-size: 20px; }
+.gast .suche { border: 0; background: var(--creme); color: var(--dunkel); font-weight: 700; font-size: 22px; }
+.gast .suche::placeholder { color: #6b5433; }
+.gast .feld { border: 2px solid var(--creme); background: var(--karte); }
+.gast .feld::placeholder { color: var(--sand); }
+.gast form { display: flex; flex-direction: column; gap: 10px; }
+.gast .liste { display: flex; flex-direction: column; gap: 8px; }
+.gast .lied { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 9px 14px 9px 9px; text-align: left; background: var(--karte); }
+.gast .lied .cover { width: 48px; height: 48px; }
+.gast .lied .text { flex: 1; min-width: 0; }
+.gast .lied .titel { font-size: 22px; }
+.gast .lied .zeichen { font-size: 26px; }
+.gast .lied.gold { background: var(--gold); }
+.gast .lied.gold .neben { color: #4a3206; }
+.gast .senden { height: 62px; font-size: 30px; font-weight: 800; font-style: italic; text-transform: uppercase; }
+.gast .zweit { height: 48px; background: var(--karte); border: 2px solid var(--creme); font-weight: 700; font-size: 20px; }
+.gast .hinweis { padding: 14px 16px; border-radius: 10px; background: var(--karte); text-align: center; font-size: 20px; }
+.gast .fertig { padding: 28px 18px; border-radius: 10px; background: var(--karte); display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: 22px; }
+.gast .fertig h2 { margin: 0; font-size: 40px; font-weight: 800; font-style: italic; color: var(--gold); }
+
+/* ---------- DJ ---------- */
+.dj { user-select: none; }
+.dj::before { background-position: 50% 45%; }
+.dj::after { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35); }
+.dj main { padding: 20px 32px 32px; display: flex; flex-direction: column; gap: 14px; }
+.dj header { display: flex; align-items: center; gap: 20px; }
+.dj header h1 { flex: 1; font-size: 56px; }
+.dj .logo { width: 115px; height: 84px; }
+.dj .leiste { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dj .luecke { flex: 1; }
+.dj .knopf { min-height: 46px; padding: 0 16px; background: var(--karte); font-weight: 700; font-size: 20px; white-space: nowrap; }
+.dj .knopf.gold { background: var(--gold); }
+.dj .rand { border: 2px solid var(--creme); }
+.dj .meldung { padding: 12px 18px; border-radius: 10px; font-size: 22px; font-weight: 700; background: #a3120d; color: #fff; }
+.dj .meldung.gold { background: var(--gold); color: var(--dunkel); }
+.dj ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dj li { display: flex; align-items: center; gap: 16px; min-height: 78px; padding: 8px 14px; border-radius: 10px; background: var(--karte); }
+.dj li.zieht { opacity: .4; }
+.dj li.ziel { box-shadow: 0 -4px 0 var(--gold); }
+.dj li.ziel-unten { box-shadow: 0 4px 0 var(--gold); }
+.dj .griff { display: flex; gap: 4px; cursor: grab; }
+.dj .griff button { width: 44px; height: 44px; background: var(--braun); font-size: 18px; }
+.dj li .cover { width: 54px; height: 54px; }
+.dj .song { flex: 0 1 340px; min-width: 150px; }
+.dj .song .titel { font-size: 27px; }
+.dj .grussfeld { flex: 1; min-width: 0; font-size: 19px; max-height: 92px; overflow-y: auto; }
+.dj .marke { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 6px; background: var(--braun2); font-size: 16px; }
+.dj .anzahl { width: 64px; text-align: center; font-size: 34px; font-weight: 700; color: var(--gold); }
+.dj .aktionen { display: flex; gap: 8px; }
+.dj .aktionen .knopf { min-height: 48px; background: var(--braun); }
+.dj .aktionen .knopf.gold { background: var(--gold); }
+.dj .aktionen .knopf.spaeter { background: var(--braun2); }
+.dj .leer { padding: 40px; text-align: center; font-size: 24px; border-radius: 10px; background: var(--karte); }
+.dj .login { max-width: 380px; margin: 8vh auto 0; padding: 28px; border-radius: 10px; background: var(--karte); display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: center; }
+.dj .login .logo { width: 190px; height: 139px; align-self: center; }
+.dj .login input { height: 58px; border: 2px solid var(--creme); border-radius: 10px; background: transparent; text-align: center; font-size: 30px; letter-spacing: 6px; }
+.dj .login .knopf { min-height: 56px; font-size: 24px; }
+@media (max-width: 1050px) {
+  .dj main { padding: 14px; }
+  .dj header { flex-wrap: wrap; gap: 10px; }
+  .dj header h1 { font-size: 34px; }
+  .dj .luecke { display: none; }
+  .dj li { flex-wrap: wrap; gap: 10px; }
+  .dj .song { flex: 1 1 200px; }
+  .dj .grussfeld { order: 5; flex: 1 1 100%; }
+  .dj .aktionen { order: 6; flex: 1 1 100%; }
+  .dj .aktionen .knopf { flex: 1; }
+}
+.dj #app { display: contents; }

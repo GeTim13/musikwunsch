@@ -1,0 +1,22 @@
+name: Windows-Installer
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ohne Supabase-Verbindung wird nichts gebaut
+        run: node -e "global.window={};require('./docs/config.js');const c=window.MW_CONFIG;if(!c.url||!c.key)throw new Error('docs/config.js ist noch leer')"
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm ci && npm run dist
+        working-directory: desktop
+      - run: gh release create "$GITHUB_REF_NAME" desktop/dist/Musikwunsch-DJ-Setup.exe docs/aushang/Musikwunsch-Aushang-A4.pdf --title "Musikwunsch DJ $GITHUB_REF_NAME" --notes "Windows-Installer und QR-Aushang"
+        env:
+          GH_TOKEN: ${{ github.token }}

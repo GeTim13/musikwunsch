@@ -1,0 +1,33 @@
+{
+  "name": "musikwunsch-dj",
+  "productName": "Musikwunsch DJ",
+  "version": "1.0.0",
+  "description": "DJ-Ansicht der Musikwünsche im Kastenkeller",
+  "author": "GeTim13",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --publish never && makensis -V2 installer.nsi"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.kastenkeller.musikwunsch",
+    "files": [
+      "main.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../docs",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "icon.png"
+    }
+  }
+}
