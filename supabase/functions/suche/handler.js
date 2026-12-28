@@ -43,6 +43,7 @@ export function createHandler({ env, fetch, now = Date.now }) {
     if (res.status === 401 && !fresh) return search(q, true);
     if (!res.ok) throw new Error("Spotify-Suche: " + res.status + " " + (await res.text()).slice(0, 200));
     const data = await res.json();
+    const seen = new Set();
     return (data.tracks?.items ?? []).filter(Boolean).slice(0, 10).map((t) => {
       const images = t.album?.images ?? [];
       return {
@@ -52,6 +53,10 @@ export function createHandler({ env, fetch, now = Date.now }) {
         // kleinstes Bild, das auf dem Handy noch scharf ist
         cover: ([...images].reverse().find((i) => i.width >= 150) ?? images[0])?.url ?? null,
       };
+    }).filter((t) => {
+      // Dasselbe Lied von mehreren Alben nur einmal zeigen
+      const key = (t.title.replace(/\s+-\s+[^-]*remaster[^-]*$/i, "") + "|" + t.artist).toLowerCase();
+      return !seen.has(key) && seen.add(key);
     });
   }
 

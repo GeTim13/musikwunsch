@@ -30,7 +30,7 @@ test("gleiches Handy, gleiches Lied zählt einmal und kostet nichts", async () =
 });
 test("gleichzeitig: 12 Wünsche eines Handys ergeben genau 5", async () => {
   const d = handy(), cs = await Promise.all([...Array(12)].map(async () => { const c = new pg.Client(process.env.DB); await c.connect(); return c; }));
-  const r = await Promise.all(cs.map((c, i) => c.query("select mw_wish($1,$2,'a','b',null,'') r", [d, sid(100 + i)])));
+  const r = await Promise.all(cs.map((c, i) => c.query("select mw_wish($1,$2,$3,'b',null,'') r", [d, sid(100 + i), "Lied " + i])));
   await Promise.all(cs.map((c) => c.end())); assert.equal(r.filter((x) => x.rows[0].r.ok).length, 5); assert.equal((await dj()).length, 5);
 });
 test("7 offen, 1x Gespielt, 1x Später: 5 / 1 / 1, und zurück", async () => {
@@ -68,10 +68,15 @@ test("Eingaben: Gruß 60 Zeichen, fremde Bilder raus, Freitext zählt zusammen",
   const e = await dj(); assert.equal(e.length, 1); assert.equal(e[0].count, 2); assert.equal(e[0].cover, null); assert.equal(e[0].notes[0].length, 60);
   assert.equal((await call("mw_wish", handy(), "kurz", "a", "b", null, "")).error, "ungueltig"); assert.equal((await call("mw_wish", handy(), null, "  ", "b", null, "")).error, "ungueltig");
 });
+test("verschiedene Spotify-Versionen desselben Lieds: 1 Eintrag, Zähler 3", async () => {
+  for (const [n, t] of [[1, "Mr. Brightside"], [2, "Mr. Brightside"], [3, "Mr. Brightside - 2024 Remaster"]]) await call("mw_wish", handy(), sid(n), t, "The Killers", null, "");
+  await call("mw_wish", handy(), sid(4), "Mr. Brightside", "ItaloBrothers", null, "");
+  assert.deepEqual((await dj()).map((x) => x.count), [3, 1]);
+});
 test("Suche: ab 2 Zeichen, max. 10, Zwischenspeicher, neue Anmeldung bei 401, 502 bei Ausfall", async () => {
   let api = 0, tok = 0, mode = "ok"; const f = async (u) => { if (u.includes("token")) { tok++; return Response.json({ access_token: "t" + tok, expires_in: 3600 }); } api++; if (mode === "401") { mode = "ok"; return new Response("", { status: 401 }); } if (mode === "aus") return new Response("", { status: 500 });
-    return Response.json({ tracks: { items: [...Array(15)].map((_, i) => ({ id: "i" + i, name: "n", artists: [{ name: "a" }, { name: "b" }], album: { images: [] } })) } }); };
+    return Response.json({ tracks: { items: [...Array(15)].map((_, i) => ({ id: "i" + i, name: i < 3 ? "Hit" + (i === 2 ? " - Remastered 2011" : "") : "n" + i, artists: [{ name: "a" }, { name: "b" }], album: { images: [] } })) } }); };
   const h = createHandler({ env: () => "geheim", fetch: f }), get = async (q) => { const r = await h(new Request("http://x/?q=" + q)); return [r.status, await r.json()]; };
-  assert.deepEqual((await get("a"))[1].tracks, []); assert.equal(api, 0); const [, r] = await get("abba"); assert.equal(r.tracks.length, 10); assert.equal(r.tracks[0].artist, "a, b"); assert.ok(!JSON.stringify(r).includes("geheim"));
+  assert.deepEqual((await get("a"))[1].tracks, []); assert.equal(api, 0); const [, r] = await get("abba"); assert.equal(r.tracks.length, 8); assert.equal(r.tracks[0].artist, "a, b"); assert.ok(!JSON.stringify(r).includes("geheim"));
   await get("ABBA"); assert.equal(api, 1); mode = "401"; assert.equal((await get("nena"))[0], 200); assert.equal(tok, 2); mode = "aus"; assert.equal((await get("gala"))[0], 502);
 });
