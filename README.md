@@ -23,7 +23,7 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 4. Projekt-URL und Publishable Key in `docs/config.js` eintragen. Beides ist öffentlich.
 5. PIN im SQL-Editor setzen: `select mw_set_pin('DEINE-PIN');` (6 bis 12 Ziffern, eigene wählen, nicht ins Repo schreiben)
 6. GitHub Pages: Branch `main`, Ordner `/docs`.
-7. Installer bauen: Tag `v1.0.0` pushen.
+7. Installer bauen: Version in `desktop/package.json` und `desktop/installer.nsi` setzen, dann Actions → „Windows-Installer“ → Run workflow.
 
 ## Vor der Party
 

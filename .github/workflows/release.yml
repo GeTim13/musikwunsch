@@ -1,7 +1,6 @@
 name: Windows-Installer
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -17,6 +16,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y nsis
       - run: npm ci && npm run dist
         working-directory: desktop
-      - run: gh release create "$GITHUB_REF_NAME" desktop/dist/Musikwunsch-DJ-Setup.exe docs/aushang/Musikwunsch-Aushang-A4.pdf --title "Musikwunsch DJ $GITHUB_REF_NAME" --notes "Windows-Installer und QR-Aushang"
+      - run: |
+          V="v$(node -p "require('./desktop/package.json').version")" && gh release create "$V" --target "$GITHUB_SHA" desktop/dist/Musikwunsch-DJ-Setup.exe docs/aushang/Musikwunsch-Aushang-A4.pdf --title "Musikwunsch DJ $V" --notes "Windows-Installer und QR-Aushang"
         env:
           GH_TOKEN: ${{ github.token }}
