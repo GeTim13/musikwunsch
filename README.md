@@ -11,14 +11,14 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 | Ordner | Inhalt |
 |---|---|
 | `docs/` | Gäste-Seite und DJ-Ansicht (GitHub Pages) |
-| `supabase/` | Datenbank mit allen Regeln, Spotify-Suche |
+| `supabase/` | Datenbank mit allen Regeln, Spotify-Suche und -Playlist |
 | `desktop/` | Windows-Programm, zeigt `docs/dj.html` |
 | `tests/` | Abnahmetests |
 
 ## Einrichten
 
 1. Supabase-Projekt anlegen (Region Frankfurt), `supabase/migrations/*.sql` im SQL-Editor ausführen.
-2. Edge Function `suche` aus `supabase/functions/suche` anlegen, „Verify JWT“ aus.
+2. Edge Functions `suche` und `playlist` aus `supabase/functions/` anlegen, „Verify JWT“ aus. In der Spotify-App muss die Redirect-URI `https://getim13.github.io/musikwunsch/` stehen.
 3. Unter Edge Functions → Secrets: `SPOTIFY_CLIENT_ID` und `SPOTIFY_CLIENT_SECRET` (developer.spotify.com, Konto mit Premium). Lehnt Spotify die Suche ohne Nutzer-Anmeldung ab, zusätzlich `SPOTIFY_REFRESH_TOKEN`.
 4. Projekt-URL und Publishable Key in `docs/config.js` eintragen. Beides ist öffentlich.
 5. PIN im SQL-Editor setzen: `select mw_set_pin('DEINE-PIN');` (6 bis 12 Ziffern, eigene wählen, nicht ins Repo schreiben)
@@ -35,9 +35,16 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 - Das Limit hängt am Browser des Handys. Wer Browserdaten löscht oder im privaten Fenster surft, bekommt neue Wünsche.
 - Wird ein mit „Nein“ markiertes Lied nochmal gewünscht, steigt dort nur der Zähler.
 - Gäste sehen auf ihrer Seite den Stand ihrer eigenen Wünsche. Änderungen erscheinen dort 10 Sekunden nach dem Klick des DJs.
-- „Export“ speichert alle als „Gespielt“ markierten Lieder als Excel-Datei. Vor `mw_reset()` exportieren.
+- „Export“ speichert alle gespielten Lieder des Abends als Excel-Datei, mit der Anzahl der Wünsche. Vor `mw_reset()` exportieren.
 - Nach 10 falschen PINs sind neue Anmeldungen 10 Minuten gesperrt. Wer angemeldet ist, bleibt drin.
+
+## Serato und Playlist
+
+- Das Windows-Programm liest alle 3 Sekunden den Verlauf von Serato (`%LOCALAPPDATA%\Serato\Library\master.sqlite`), nur lesend. Im Browser gibt es das nicht.
+- Gespielt heißt: läuft seit 30 Sekunden. Kürzere Dateien (Ansagen) zählen nicht. Beim Start holt das Programm die letzten 12 Stunden nach.
+- Gleicher Titel und Interpret: wird abgehakt, auch als Radio Edit oder Extended. Remix, Cover, live: Rückfrage beim DJ.
+- „Kommt noch“ legt das Lied in die Playlist „Kastenkeller Wünsche“, alles andere nimmt es wieder heraus. Selbst hinzugefügte Lieder bleiben. Die Spotify-Freigabe gilt 180 Tage.
 
 ## Tests
 
-`cd tests && npm i && ./start.sh`, danach `PORT=8130 DB=postgres://postgres@127.0.0.1:5544/postgres node server.mjs` und `python3 browser.py <Ordner für Bilder>`.
+`cd tests && npm i && ./start.sh`, danach `PORT=8130 DB=postgres://postgres@127.0.0.1:5544/postgres node server.mjs` und `python3 browser.py <Ordner für Bilder>` sowie `python3 serato.py <Ordner für Bilder>`.

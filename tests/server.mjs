@@ -1,6 +1,7 @@
 // Testserver: echte Postgres-Datenbank mit den Rechten eines Gastes (Rolle anon), Spotify nachgestellt.
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import pg from "pg";
 import { createHandler } from "../supabase/functions/suche/handler.js";
+import { createHandler as playlistHandler } from "../supabase/functions/playlist/handler.js"; import { fakeSpotify } from "./spotify.mjs";
 const docs = new URL("../docs", import.meta.url).pathname, port = Number(process.env.PORT ?? 8130);
 const pool = new pg.Pool({ connectionString: process.env.DB });
 export const flags = { net: true, spotify: true, calls: 0 };
@@ -14,6 +15,8 @@ export const spotify = async (url) => {
   return Response.json({ tracks: { items: songs.filter((s) => (s.name + s.artists[0].name).toLowerCase().includes(q)) } });
 };
 const suche = createHandler({ env: (k) => ({ SPOTIFY_CLIENT_ID: "x", SPOTIFY_CLIENT_SECRET: "geheim" })[k], fetch: spotify });
+const fake = fakeSpotify(pool);
+const playlist = playlistHandler({ env: fake.env, fetch: fake.fetch });
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
@@ -23,6 +26,8 @@ http.createServer(async (req, res) => {
     if (api && !flags.net) return req.socket.destroy();
     if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
     if (u.pathname.startsWith("/functions/v1/suche")) { const r = await suche(new Request("http://x" + req.url)); res.writeHead(r.status, { ...cors, "Content-Type": "application/json" }); return res.end(await r.text()); }
+    if (u.pathname === "/spotify-stand") return res.end(JSON.stringify(fake.lists));
+    if (u.pathname === "/functions/v1/playlist") { let b = ""; for await (const c of req) b += c; const r = await playlist(new Request("http://x/", { method: "POST", body: b })); res.writeHead(r.status, { ...cors, "Content-Type": "application/json" }); return res.end(await r.text()); }
     if (u.pathname.startsWith("/rest/v1/rpc/")) {
       let b = ""; for await (const c of req) b += c;
       const args = JSON.parse(b || "{}"), keys = Object.keys(args), fn = u.pathname.split("/").pop();

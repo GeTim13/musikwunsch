@@ -1,5 +1,8 @@
 "use strict";
 (() => {
+  // Rückkehr von der Spotify-Anmeldung des DJs: gehört nicht auf die Gäste-Seite
+  if (new URLSearchParams(location.search).get("state")?.startsWith("dj-")) return location.replace("verbinden.html" + location.search);
+
   const { rpc, search, store, el, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
   const clock = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -68,6 +71,8 @@
       const q = await rpc("mw_status", { p_device: device });
       if (sending) return;
       showQuota(q);
+      $("laeuft").hidden = !q.now;
+      if (q.now) $("laeuft").replaceChildren("Jetzt läuft: ", el("b", {}, q.now.title), q.now.artist ? " · " + q.now.artist : "");
       showWishes(q.wishes ?? []);
     } catch {
       if (!quota) notice("Keine Verbindung. Bitte prüf dein Handynetz.");

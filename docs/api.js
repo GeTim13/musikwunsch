@@ -17,6 +17,13 @@
     if (!res.ok) throw new Error("Suche " + res.status);
     return (await res.json()).tracks;
   }
+  async function playlist(action, args) {
+    const res = await fetch(`${url}/functions/v1/playlist`, {
+      method: "POST", headers, body: JSON.stringify({ action, ...args }), signal: AbortSignal.timeout(25000),
+    });
+    if (!res.ok) throw new Error("Playlist " + res.status);
+    return res.json();
+  }
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* privater Modus */ } },
@@ -33,5 +40,5 @@
     n.append(...children.filter((c) => c != null));
     return n;
   }
-  window.MW = { rpc, search, store, el, ready: Boolean(url && key) };
+  window.MW = { rpc, search, playlist, store, el, ready: Boolean(url && key) };
 })();

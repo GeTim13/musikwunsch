@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Musikwünsche · DJ</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="dj">
 <main>
@@ -27,6 +27,15 @@
       <button class="knopf rand" id="export" type="button">Export</button>
       <button class="knopf" id="abmelden" type="button">Abmelden</button>
     </header>
+    <div class="leiste status">
+      <span class="chip" id="serato" hidden></span>
+      <span class="chip" id="laeuft"></span>
+      <button class="knopf" id="zeigen" type="button"></button>
+      <span class="luecke"></span>
+      <button class="knopf" id="playlist" type="button"></button>
+    </div>
+    <p class="meldung" id="playlist-fehler" role="alert" hidden></p>
+    <div id="fragen"></div>
     <p class="meldung" id="offline" role="alert" hidden>Offline: keine Verbindung zum Internet. Sobald sie wieder da ist, lädt die Liste von selbst nach.</p>
     <p class="meldung gold" id="pausiert" hidden>Pausiert: Gäste können gerade nichts wünschen.</p>
     <nav class="leiste">
@@ -39,8 +48,9 @@
   </div>
 </main>
 <script src="config.js"></script>
-<script src="api.js"></script>
-<script src="xlsx.js?v=3"></script>
-<script src="dj.js?v=3"></script>
+<script src="api.js?v=4"></script>
+<script src="xlsx.js?v=4"></script>
+<script src="abgleich.js?v=4"></script>
+<script src="dj.js?v=4"></script>
 </body>
 </html>

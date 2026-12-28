@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const { rpc, store, el, ready } = window.MW;
+  const { rpc, playlist, store, el, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
   const TABS = [["offen", "Offen"], ["spaeter", "Kommt noch"], ["gespielt", "Gespielt"], ["nein", "Nein"]];
   const SORTS = [["anzahl", "Anzahl"], ["neueste", "Neueste"], ["interpret", "Interpret"], ["eigene", "Eigene"]];
@@ -13,7 +13,7 @@
 
   let token = store.get("mw-dj");
   let sort = compare[store.get("mw-sort")] ? store.get("mw-sort") : "anzahl";
-  let tab = "offen", entries = [], paused = false, online = true, shown = "", dragId = null;
+  let tab = "offen", entries = [], plays = [], playing = null, showNow = true, spotify = { on: false }, paused = false, online = true, shown = "", dragId = null;
   let busy = 0, version = 0; // version: ein Abruf, der vor einer Änderung begann, darf sie nicht überschreiben
 
   const visible = () => entries.filter((e) => e.status === tab).sort(compare[sort]);
@@ -46,7 +46,13 @@
       if (!r.ok) return showLogin("Bitte neu anmelden.");
       entries = r.entries;
       paused = r.paused;
+      plays = r.plays;
+      playing = r.now;
+      showNow = r.show_now;
+      spotify = r.playlist;
       render();
+      fromSerato();
+      syncPlaylist();
     } catch {
       setOnline(false);
       render();
@@ -56,7 +62,7 @@
   // Änderung sofort zeigen, dann speichern. Klappt das Speichern nicht, gilt wieder der Stand davor.
   async function change(apply, name, args) {
     if (!online) return;
-    const before = structuredClone(entries), pausedBefore = paused;
+    const before = structuredClone(entries), pausedBefore = paused, playsBefore = plays, showBefore = showNow;
     version++;
     busy++;
     apply();
@@ -67,6 +73,8 @@
     } catch {
       entries = before;
       paused = pausedBefore;
+      plays = playsBefore;
+      showNow = showBefore;
       setOnline(false);
       render();
     } finally {
@@ -123,13 +131,14 @@
   function render() {
     if (!token || dragId) return;
     // Nur neu zeichnen, wenn sich etwas geändert hat: sonst springt die Liste alle 2 Sekunden.
-    const state = JSON.stringify([entries, paused, online, tab, sort]);
+    const state = JSON.stringify([entries, plays, playing, showNow, spotify, syncError, serato?.state, paused, online, tab, sort]);
     if (state === shown) return;
     shown = state;
     $("pausiert").hidden = !paused;
     $("pause").textContent = paused ? "Wünsche wieder annehmen" : "Wünsche pausieren";
     $("pause").disabled = !online;
-    $("export").disabled = !entries.some((e) => e.status === "gespielt");
+    $("export").disabled = !evening().length;
+    renderStatus();
     const pill = (key, text, active, go) => el("button", { type: "button", class: "knopf" + (active ? " gold" : ""), "aria-pressed": String(active), onclick: go }, text);
     $("tabs").replaceChildren(...TABS.map(([k, t]) => pill(k, `${t} ${entries.filter((e) => e.status === k).length}`, k === tab, () => { tab = k; render(); })));
     $("sortierung").replaceChildren(...SORTS.map(([k, t]) => pill(k, t, k === sort, () => { sort = k; store.set("mw-sort", k); render(); })));
@@ -198,9 +207,110 @@
   $("abmelden").addEventListener("click", () => showLogin());
   $("pause").addEventListener("click", () => { const next = !paused; change(() => { paused = next; }, "mw_dj_pause", { p_paused: next }); });
 
-  // Gespielte Lieder in der Reihenfolge des Abends als Excel-Datei, ohne Namen und Grüße
+  // ---------- Serato ----------
+  let serato = null, sending = false, sentNow = null;
+  const sent = new Set();
+
+  // Meldet, was Serato gespielt hat. Scheitert es am Netz, kommt es beim nächsten Durchlauf wieder dran.
+  async function fromSerato() {
+    if (!serato || !token || !online || sending || busy) return;
+    sending = true;
+    try {
+      let changed = false;
+      const known = new Set(plays.map((p) => p.key)), taken = new Set(plays.map((p) => p.entry_id).filter(Boolean));
+      for (const p of serato.plays) {
+        if (sent.has(p.key) || known.has(p.key)) continue;
+        const hit = window.MW_ABGLEICH.find(p, entries, taken);
+        const r = await rpc("mw_dj_play", {
+          p_token: token, p_key: p.key, p_title: p.title, p_artist: p.artist, p_spotify_id: p.spotify_id,
+          p_ago: Math.round((Date.now() - p.at) / 1000), p_entry: hit?.id ?? null, p_sure: hit?.sure ?? false,
+        });
+        if (r.error === "pin") return;
+        sent.add(p.key);
+        if (hit?.sure) taken.add(hit.id);
+        changed = true;
+      }
+      const now = serato.now;
+      if ((now?.key ?? null) !== sentNow) {
+        await rpc("mw_dj_now", { p_token: token, p_title: now?.title ?? null, p_artist: now?.artist ?? null, p_left: now?.left ?? 0 });
+        sentNow = now?.key ?? null;
+        changed = true;
+      }
+      if (changed) version++; // ein schon laufender Abruf wäre veraltet
+    } catch { /* offline: load() zeigt es an */ } finally {
+      sending = false;
+    }
+  }
+  window.MW_SERATO?.on((state) => { serato = state; });
+
+  // ---------- Spotify-Playlist ----------
+  let synced = null, syncing = false, syncError = false, retryAt = 0;
+
+  // Hält "Kommt noch" und Playlist gleich, sobald sich die Liste geändert hat.
+  async function syncPlaylist() {
+    if (!spotify.on) { synced = null; syncError = false; return; }
+    const want = entries.filter((e) => e.status === "spaeter" && e.spotify_id).map((e) => e.spotify_id).sort().join();
+    if (syncing || busy || want === synced || Date.now() < retryAt) return;
+    syncing = true;
+    try {
+      const r = await playlist("sync", { token });
+      if (r.ok) { synced = want; syncError = false; } else retryAt = Date.now() + 5000;
+    } catch {
+      retryAt = Date.now() + 15000;
+      syncError = online;
+    } finally {
+      syncing = false;
+    }
+  }
+  $("playlist").addEventListener("click", async () => {
+    if (spotify.on) return spotify.id && window.open("https://open.spotify.com/playlist/" + spotify.id, "_blank", "noopener");
+    $("playlist").disabled = true;
+    try {
+      const r = await playlist("start", { token });
+      if (r.ok) window.open(r.url, "_blank", "noopener");
+    } catch { syncError = true; render(); } finally { $("playlist").disabled = false; }
+  });
+  $("zeigen").addEventListener("click", () => { const next = !showNow; change(() => { showNow = next; }, "mw_dj_show_now", { p_show: next }); });
+
+  function renderStatus() {
+    const TEXT = { offen: "Serato verbunden", zu: "Serato ist zu", fehlt: "Serato nicht gefunden", fehler: "Serato nicht lesbar" };
+    $("serato").hidden = !serato;
+    $("serato").textContent = TEXT[serato?.state] ?? "";
+    $("serato").classList.toggle("an", serato?.state === "offen");
+    $("laeuft").textContent = playing ? `Jetzt läuft: ${playing.title}${playing.artist ? " · " + playing.artist : ""}` : "Gerade läuft nichts";
+    $("zeigen").textContent = showNow ? "Gäste sehen das" : "Für Gäste aus";
+    $("zeigen").setAttribute("aria-pressed", String(showNow));
+    $("zeigen").disabled = $("playlist").disabled = !online;
+    const n = entries.filter((e) => e.status === "spaeter" && e.spotify_id).length;
+    $("playlist").textContent = spotify.on ? `Spotify-Playlist: ${n} ${n === 1 ? "Wunsch" : "Wünsche"}` : "Spotify-Playlist verbinden";
+    $("playlist").classList.toggle("gold", !spotify.on);
+    $("playlist-fehler").hidden = !syncError;
+    $("playlist-fehler").textContent = "Die Spotify-Playlist lässt sich gerade nicht aktualisieren. Das Programm versucht es weiter.";
+    $("fragen").replaceChildren(...plays.filter((p) => p.ask_id).map((p) => {
+      const e = entries.find((x) => x.id === p.ask_id);
+      if (!e) return "";
+      const answer = (yes) => change(() => {
+        plays = plays.map((x) => (x.id === p.id ? { ...x, ask_id: null, entry_id: yes ? e.id : null } : x));
+        if (yes) { e.status = "gespielt"; e.played_at = p.played_at; }
+      }, "mw_dj_answer", { p_play: p.id, p_yes: yes });
+      return el("div", { class: "frage" },
+        el("span", {}, `Gespielt: „${p.title}“${p.artist ? " von " + p.artist : ""}. War das der Wunsch „${e.title}“ von ${e.artist || "unbekannt"}?`),
+        knopf("Ja, abhaken", "gold", () => answer(true)), knopf("Nein", "", () => answer(false)));
+    }));
+  }
+
+  // Der ganze Abend: alles aus Serato, dazu von Hand abgehakte Wünsche, die Serato nicht kennt.
+  function evening() {
+    const byId = new Map(entries.map((e) => [e.id, e])), linked = new Set(plays.map((p) => p.entry_id));
+    return [
+      ...plays.map((p) => { const e = byId.get(p.entry_id); return { ...p, spotify_id: p.spotify_id ?? e?.spotify_id, count: e?.count ?? 0 }; }),
+      ...entries.filter((e) => e.status === "gespielt" && e.played_at && !linked.has(e.id)),
+    ].sort((a, b) => new Date(a.played_at) - new Date(b.played_at));
+  }
+
+  // Alle gespielten Lieder in der Reihenfolge des Abends als Excel-Datei, ohne Namen und Grüße
   $("export").addEventListener("click", () => {
-    const played = entries.filter((e) => e.status === "gespielt" && e.played_at).sort((a, b) => a.played_at.localeCompare(b.played_at));
+    const played = evening();
     if (!played.length) return;
     // Der Abend zählt bis 12 Uhr mittags zum Vortag: Silvester bleibt auch nach Mitternacht der 31.12.
     const day = new Date(new Date(played[0].played_at).getTime() - 12 * 3600_000).toLocaleDateString("sv-SE");
