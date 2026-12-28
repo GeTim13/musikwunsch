@@ -43,6 +43,7 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 - Das Windows-Programm liest alle 3 Sekunden den Verlauf von Serato (`%LOCALAPPDATA%\Serato\Library\master.sqlite`), nur lesend. Im Browser gibt es das nicht.
 - Gespielt heißt: läuft seit 30 Sekunden. Kürzere Dateien (Ansagen) zählen nicht. Beim Start holt das Programm die letzten 12 Stunden nach.
 - Gleicher Titel und Interpret: wird abgehakt, auch als Radio Edit oder Extended. Remix, Cover, live: Rückfrage beim DJ.
+- BPM, Dauer und „Passt dazu“ kommen aus der Serato-Bibliothek auf dem Laptop (`desktop/library.js`). „Passt dazu“ heißt: höchstens 6 Prozent Tempounterschied und verwandte Tonart, zuerst aus den offenen Wünschen, sonst aus den eigenen Party-Playlists. Farbige BPM: passt zum laufenden Lied.
 - „Kommt noch“ legt das Lied in die Playlist „Kastenkeller Wünsche“, alles andere nimmt es wieder heraus. Selbst hinzugefügte Lieder bleiben. Die Reihenfolge ist dieselbe wie im Programm unter „Kommt noch“. Die Spotify-Freigabe gilt 180 Tage.
 
 ## Tests

@@ -1,7 +1,8 @@
 "use strict";
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain, shell } = require("electron");
 const path = require("node:path");
 const { createWatcher } = require("./serato.js");
+const { createLibrary } = require("./library.js");
 
 // Installiert liegt die Oberfläche neben dem Programm, beim Entwickeln im Ordner docs.
 const web = app.isPackaged ? path.join(process.resourcesPath, "web") : path.join(__dirname, "..", "docs");
@@ -30,7 +31,13 @@ else {
 
     // Alle 3 Sekunden nachsehen, was in Serato läuft
     const local = process.env.LOCALAPPDATA ?? path.join(app.getPath("home"), "AppData", "Local");
-    const watch = createWatcher(process.env.MW_SERATO ?? path.join(local, "Serato", "Library", "master.sqlite"));
+    const file = process.env.MW_SERATO ?? path.join(local, "Serato", "Library", "master.sqlite");
+    const watch = createWatcher(file);
+    require(path.join(web, "abgleich.js"));
+    require(path.join(web, "mischen.js"));
+    const library = createLibrary(file, globalThis.MW_ABGLEICH, globalThis.MW_MISCHEN);
+    ipcMain.handle("lookup", (_e, wishes) => library.lookup(wishes));
+    let version = 0, round = 0;
     let lastError = "";
     const timer = setInterval(() => {
       let state;
@@ -38,7 +45,9 @@ else {
         if (lastError !== e.message) console.error("Serato:", (lastError = e.message));
         state = { state: "fehler", plays: [], now: null };
       }
-      win.webContents.send("serato", state);
+      // Bibliothek beim Start und dann jede Minute auf Neues prüfen
+      if (round++ % 20 === 0) try { version = library.refresh(); } catch (e) { console.error("Serato-Bibliothek:", e.message); }
+      win.webContents.send("serato", { ...state, version });
     }, 3000);
     win.on("closed", () => clearInterval(timer));
     win.loadFile(path.join(web, "dj.html"));

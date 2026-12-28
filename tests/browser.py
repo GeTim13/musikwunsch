@@ -31,7 +31,7 @@ with sync_playwright() as p:
     expect(dj.locator("li")).to_have_count(6); assert nums()==["7×","5×","4×","3×","2×","1×"],nums(); dj.screenshot(path=OUT+"/dj.png")
     dj.get_by_role("button",name="Interpret").click(); assert titles()[0]=="Happy New Year" and titles()[1]=="Levels",titles()
     dj.get_by_role("button",name="Neueste").click(); assert titles()[0].startswith("Major"),titles()
-    dj.get_by_role("button",name="Anzahl",exact=True).click(); a=titles()
+    dj.get_by_role("button",name="Anzahl",exact=True).click(); a=titles(); dj.wait_for_timeout(500)
     dj.locator("li").nth(3).drag_to(dj.locator("li").nth(0),target_position={"x":400,"y":10}); assert titles()==[a[3],a[0],a[1],a[2],a[4],a[5]],titles()
     dj.locator("li").nth(0).locator(".runter").focus(); dj.keyboard.press("ArrowDown"); dj.keyboard.press("ArrowDown"); want=[a[0],a[1],a[3],a[2],a[4],a[5]]; assert titles()==want,titles()
     dj.wait_for_timeout(2600); assert titles()==want; dj.reload(); expect(dj.locator("li")).to_have_count(6); assert titles()==want,"nach Neustart"

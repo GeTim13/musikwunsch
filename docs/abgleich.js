@@ -45,5 +45,5 @@
     }
     return ask;
   }
-  globalThis.MW_ABGLEICH = { compare, find };
+  globalThis.MW_ABGLEICH = { compare, find, base: (title) => parse(title).base };
 })();

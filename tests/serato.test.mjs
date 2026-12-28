@@ -1,8 +1,8 @@
 // Serato-Verlauf, Abgleich, "Jetzt läuft" und Spotify-Playlist
 import test from "node:test"; import assert from "node:assert/strict"; import pg from "pg"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { randomUUID as handy } from "node:crypto"; import { DatabaseSync } from "node:sqlite"; import { createRequire } from "node:module";
-import { createHandler, moves } from "../supabase/functions/playlist/handler.js"; import { fakeSpotify } from "./spotify.mjs"; import "../docs/abgleich.js";
-const { createWatcher } = createRequire(import.meta.url)("../desktop/serato.js"); const { compare, find } = globalThis.MW_ABGLEICH;
+import { createHandler, moves } from "../supabase/functions/playlist/handler.js"; import { fakeSpotify } from "./spotify.mjs"; import "../docs/abgleich.js"; import "../docs/mischen.js";
+const { createLibrary } = createRequire(import.meta.url)("../desktop/library.js"); const { createWatcher } = createRequire(import.meta.url)("../desktop/serato.js"); const { compare, find } = globalThis.MW_ABGLEICH;
 const pool = new pg.Pool({ connectionString: process.env.DB }), anon = new pg.Client(process.env.DB); await anon.connect(); await anon.query("set role anon");
 const uhr = (t) => pool.query("update test_clock set t = $1", [`2026-12-31 ${t}+01`]);
 const call = async (fn, ...a) => (await anon.query(`select public.${fn}(${a.map((_, i) => "$" + (i + 1))}) r`, a)).rows[0].r;
@@ -28,7 +28,7 @@ test("Abgleich: Kommt noch vor Offen, kein Abhaken für nachträgliche Wünsche"
 test("Serato: ab 30 Sekunden gespielt, Ansagen und Anspielen zählen nicht, Jetzt läuft stimmt", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ser")), file = path.join(dir, "master #1.sqlite"), T = 1798750000;
   assert.equal(createWatcher(file)().state, "fehlt");
-  const db = new DatabaseSync(file); db.exec("pragma journal_mode=wal; create table history_entry(id integer primary key, start_time int, end_time int default -1, name text default '', artist text default '', file_name text, portable_id text default '', length_ms int, played int default 0)");
+  const db = new DatabaseSync(file); db.exec("pragma journal_mode=wal; create table history_entry(id integer primary key, start_time int, end_time int default -1, name text default '', artist text default '', file_name text, portable_id text default '', length_ms int, played int default 0, bpm real, key text)");
   const add = (id, start, o = {}) => { const r = { id, start_time: start, played: 1, length_ms: 200000, name: "T" + id, artist: "A" + id, ...o }; const k = Object.keys(r); db.prepare(`insert into history_entry(${k}) values(${k.map(() => "?")})`).run(...Object.values(r)); };
   const w = createWatcher(file); add(1, T); add(2, T + 5, { length_ms: 9691, name: "Höllenglocke" });
   let s = w((T + 29) * 1000); assert.deepEqual([s.state, s.plays.length, s.now], ["offen", 0, null]);
@@ -89,4 +89,26 @@ test("Reihenfolge: 5 auf 1 und 1 auf 5 je ein Schritt, fremde Lieder bleiben ste
   const f = fakeSpotify(pool), h = createHandler({ env: f.env, fetch: f.fetch }), sync = async (order) => (await h(new Request("http://x", { method: "POST", body: JSON.stringify({ action: "sync", token, order }) }))).json(), nums = () => f.lists.PL1.map((x) => +x.slice(-1)).join("");
   await pool.query("update mw_spotify set refresh_token='r'"); for (let n = 1; n <= 5; n++) await wish(n); for (const e of (await list()).entries) await call("mw_dj_set_status", token, e.id, "spaeter");
   await sync([1, 2, 3, 4, 5].map(sid)); assert.equal(nums(), "12345"); assert.equal((await sync([5, 1, 2, 3, 4].map(sid))).moved, 1); assert.equal(nums(), "51234"); f.lists.PL1.splice(1, 0, "spotify:track:X9"); await sync([1, 2, 3, 4, 5, 9].map(sid)); assert.equal(nums(), "192345"); await sync("quatsch"); assert.equal(nums(), "192345");
+});
+test("Mischen: Tonarten in beiden Schreibweisen, Tempo bis 6 Prozent", () => {
+  const { keyFits, fit } = globalThis.MW_MISCHEN; for (const [a, b] of [["D", "10B"], ["Bm", "10A"], ["Ebm", "2A"], ["Bb", "6B"], ["D", "Bm"], ["C#m", "E"], ["G", "D"], ["Am", "Em"], ["F#", "Db"]]) assert.ok(keyFits(a, b), a + b);
+  for (const [a, b] of [["D", "Dm"], ["C", "D"], ["", "C"], ["x", "C"], ["Am", "G"]]) assert.ok(!keyFits(a, b), a + b);
+  const now = { bpm: 123, key: "D" }; assert.deepEqual(fit({ bpm: 124, key: "D" }, now), { fit: 2, diff: 1, tempo: true }); assert.equal(fit({ bpm: 101, key: "A" }, now).fit, 1); assert.equal(fit({ bpm: 148, key: "C#" }, now).fit, 0); assert.equal(fit({}, now).diff, null); assert.equal(fit({ bpm: 1 }, null).fit, 0);
+});
+test("Bibliothek: BPM und Dauer je Wunsch, passendes Lied aus Wünschen und Party-Playlists", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bib")), file = path.join(dir, "master.sqlite"), db = new DatabaseSync(file), sp = (n) => "streaming://spotify/" + sid(n);
+  db.exec("create table asset(id integer primary key, portable_id text, name text, artist text, bpm real, key text, length_ms int, time_modified int default 1); create table container(id integer primary key, name text); create table location_container(id integer primary key, container_id int); create table container_asset(asset_id int, location_container_id int); insert into container values (1,'Silvester 2025'),(2,'Weihnachten Party'),(3,'Auto'); insert into location_container select id+10, id from container");
+  const add = (id, pid, name, artist, bpm, key, len, ...lists) => { db.prepare("insert into asset(id,portable_id,name,artist,bpm,key,length_ms) values(?,?,?,?,?,?,?)").run(id, pid, name, artist, bpm, key, len); for (const l of lists) db.prepare("insert into container_asset values(?,?)").run(id, l); };
+  add(1, sp(1), "Wake Me Up", "Avicii", 124, "D", 247000, 11, 13); add(2, "Users/x/onemore.mp3", "One More Time (Radio Edit)", "Daft Punk", 123, "D", 320000, 11, 13); add(3, sp(3), "Jingle Bells", "X", 124, "D", 200000, 12); add(4, sp(4), "Leise", "Y", 124, "D", 200000, 13); add(5, sp(5), "Neu", "Z", 0, "", 180000); add(6, sp(6), "Starships - Clean", "Nicki", 125, "Bm", 210000, 11);
+  const l = createLibrary(file, globalThis.MW_ABGLEICH, globalThis.MW_MISCHEN); assert.equal(l.refresh(), 1); assert.equal(l.refresh(), 1);
+  const w = (id, n, title, artist, status = "offen") => ({ id, spotify_id: n && sid(n), title, artist, status }); const get = (...x) => l.lookup(x).map((r) => r.info);
+  assert.deepEqual(get(w(1, 1, "Wake Me Up", "Avicii")), [{ bpm: 124, key: "D", dur: 247, m: { t: "One More Time (Radio Edit)", a: "Daft Punk", b: 123 } }]); // gemeinsame Playlists schlagen einzelne
+  const [a, b, c, d] = get(w(1, 1, "Wake Me Up", "Avicii"), w(2, 6, "Starships", "Nicki"), w(3, 5, "Neu", "Z"), w(4, 99, "One More Time", "Daft Punk", "gespielt")); assert.equal(a.m.t, "Starships"); assert.equal(b.m.t, "Wake Me Up"); assert.deepEqual(c, { bpm: null, key: null, dur: 180, m: null }); assert.equal(d.bpm, 123);
+  assert.deepEqual(get(w(9, 98, "Unbekannt", "Q")), [{}]); db.exec("update asset set bpm=100, key='C' where id=5"); assert.equal(l.refresh(), 2); assert.equal(get(w(3, 5, "Neu", "Z"))[0].bpm, 100); db.close();
+});
+test("Liedinfos und laufendes Lied für alle DJ-Ansichten", async () => {
+  await wish(1); const id = (await list()).entries[0].id; assert.deepEqual((await list()).entries[0].info, {}); await call("mw_dj_info", token, JSON.stringify([{ id, info: { bpm: 124, dur: 247 } }, { id: 999999, info: { bpm: 1 } }])); await call("mw_dj_info", token, JSON.stringify([{ id, info: { m: null } }]));
+  assert.deepEqual((await list()).entries[0].info, { bpm: 124, dur: 247, m: null }); assert.equal((await call("mw_dj_info", "x", "[]")).error, "pin"); assert.equal((await call("mw_dj_info", token, "{}")).error, "ungueltig");
+  await call("mw_dj_now", token, "Levels", "Avicii", 200, JSON.stringify({ bpm: 126, key: "C#m", len: 199, ago: 35 })); await uhr("22:00:10"); const l = await list(); assert.deepEqual([l.now.bpm, l.now.len, l.now_ago], [126, 199, 45]); assert.deepEqual((await call("mw_status", handy())).now, { title: "Levels", artist: "Avicii" });
+  await call("mw_dj_now", token, "Alt", "", 200); assert.equal((await list()).now.bpm, null);
 });

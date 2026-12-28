@@ -13,7 +13,7 @@ function rows(file, since) {
   if (!live) url.searchParams.set("immutable", "1");
   const db = new DatabaseSync(url, { readOnly: true, timeout: 500 });
   try {
-    return { live, list: db.prepare("select id, start_time, end_time, name, artist, file_name, portable_id, length_ms from history_entry where played = 1 and start_time >= ? order by start_time, id").all(since) };
+    return { live, list: db.prepare("select id, start_time, end_time, name, artist, file_name, portable_id, length_ms, bpm, key from history_entry where played = 1 and start_time >= ? order by start_time, id").all(since) };
   } finally {
     db.close();
   }
@@ -49,7 +49,7 @@ function createWatcher(file) {
       if (!song.title) continue;
       plays.push({ key, at: start * 1000, ...song });
       const left = Math.round(start + (length ?? 420) + 60 - sec);
-      if (live && !ended && left > 0 && (!current || start >= current.start)) current = { key, start, left, title: song.title, artist: song.artist };
+      if (live && !ended && left > 0 && (!current || start >= current.start)) current = { key, start, left, title: song.title, artist: song.artist, bpm: r.bpm ? Math.round(r.bpm) : null, tone: r.key || null, len: length && Math.round(length) };
     }
     first = false;
     return { state: live ? "offen" : "zu", plays, now: current };

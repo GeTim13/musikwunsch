@@ -2,12 +2,14 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(assets/barlow-700.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; src: url(assets/barlow-800i.woff2) format("woff2"); font-display: swap; }
 
+@font-face { font-family: Inter; font-weight: 100 900; src: url(assets/inter.woff2) format("woff2"); font-display: swap; }
+
 :root { --gold: #ffb52e; --creme: #f8e0b9; --sand: #dcc08f; --dunkel: #120b04; --karte: rgba(18, 11, 4, .9); --braun: #2f2110; --braun2: #5a4019; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--dunkel); -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--creme); font: 600 18px/1.2 "Barlow Condensed", "Arial Narrow", sans-serif; min-height: 100dvh; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--dunkel) url(assets/hintergrund.jpg) 46% 50% / cover; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--dunkel); }
 h1 { margin: 0; font-size: 50px; line-height: 1; font-weight: 800; font-style: italic; text-transform: uppercase; }
 p { margin: 0; }
 button, input { font: inherit; color: inherit; }
@@ -45,55 +47,115 @@ button:disabled { opacity: .5; cursor: default; }
 .gast .fertig { padding: 28px 18px; border-radius: 10px; background: var(--karte); display: flex; flex-direction: column; gap: 14px; text-align: center; font-size: 22px; }
 .gast .fertig h2 { margin: 0; font-size: 40px; font-weight: 800; font-style: italic; color: var(--gold); }
 
-/* ---------- DJ ---------- */
-.dj { user-select: none; }
-.dj::before { background-position: 50% 45%; }
-.dj::after { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35); }
-.dj main { padding: 20px 32px 32px; display: flex; flex-direction: column; gap: 14px; }
-.dj header { display: flex; align-items: center; gap: 20px; }
-.dj header h1 { flex: 1; font-size: 56px; }
-.dj .logo { width: 115px; height: 84px; }
-.dj .leiste { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.dj .luecke { flex: 1; }
-.dj .knopf { min-height: 46px; padding: 0 16px; background: var(--karte); font-weight: 700; font-size: 20px; white-space: nowrap; }
-.dj .knopf.gold { background: var(--gold); }
-.dj .rand { border: 2px solid var(--creme); }
-.dj .meldung { padding: 12px 18px; border-radius: 10px; font-size: 22px; font-weight: 700; background: #a3120d; color: #fff; }
+/* ---------- DJ: Glas über dem Türfoto ---------- */
+.dj { user-select: none; font: 500 16px/1.25 Inter, system-ui, sans-serif; color: #fff; --grau: #fff1d8; --linie: rgba(255, 255, 255, .2); --rille: rgba(0, 0, 0, .34); }
+.dj::before { background: #0b0703 url(assets/silvester.webp) 50% calc(100px - 48.4vw) / 100% auto no-repeat; }
+.dj main { padding: 22px 28px 26px; }
+.dj #app { display: flex; flex-direction: column; gap: 16px; }
+.dj .neben { color: var(--grau); }
+.glas { position: relative; border-radius: 22px; background: linear-gradient(140deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02) 38%, rgba(255, 255, 255, .13)), rgba(12, 7, 2, .66); backdrop-filter: blur(9px) saturate(1.6) brightness(.82); box-shadow: 0 24px 60px rgba(0, 0, 0, .5), inset 0 1.5px 0 rgba(255, 255, 255, .62), inset 1.5px 0 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .31), inset 0 0 26px rgba(255, 255, 255, .1); }
+/* Randbrechung: am Rand wird das Bild heller und schärfer, wie bei dickem Glas */
+.glas::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 5px; pointer-events: none; backdrop-filter: blur(1.5px) brightness(1.9) saturate(1.8); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: .75; }
+.dj h1 { font-size: 27px; line-height: 1.15; font-weight: 700; font-style: normal; text-transform: none; letter-spacing: -.03em; }
+.dj .gross { font-size: 30px; font-weight: 700; line-height: 1.12; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.oben { display: grid; grid-template-columns: 1fr calc(16.5vw + 20px) 1fr; align-items: center; min-height: calc(72px + 5.4vw); }
+.oben > .glas { min-height: 128px; padding: 16px 20px; display: flex; flex-direction: column; justify-content: center; }
+.oben > :last-child { grid-column: 3; }
+.laeuft { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+#laeuft-info { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.zeit { height: 7px; margin-top: 14px; border-radius: 4px; background: var(--rille); overflow: hidden; }
+.zeit div { height: 100%; width: 0; border-radius: 4px; background: var(--gold); transition: width 1s linear; }
+.titelzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+.titelzeile h1 { flex: 1; }
+#serato::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #a79a86; }
+#serato.an::before { background: #8fe3a6; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.dj .knopf { min-height: 44px; padding: 0 11px; border-radius: 10px; font-size: 15px; font-weight: 600; white-space: nowrap; color: #fff; background: rgba(255, 255, 255, .17); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .43), inset 0 0 0 1px rgba(255, 255, 255, .1); transition: background .18s, color .18s; }
+.dj .knopf:hover:enabled { background: rgba(255, 255, 255, .3); }
+.dj .knopf.gold { background: linear-gradient(#ffd88a, #ffb02b); color: #1b1002; font-weight: 700; }
+.dj .knopf.gold:hover:enabled { background: linear-gradient(#ffe9bd, #ffc55e); }
+.dj .knopf.leise { background: none; box-shadow: none; color: var(--grau); }
+.dj .meldung { padding: 12px 18px; border-radius: 12px; font-size: 18px; font-weight: 600; background: #a3120d; color: #fff; }
 .dj .meldung.gold { background: var(--gold); color: var(--dunkel); }
-.dj ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.dj li { display: flex; align-items: center; gap: 16px; min-height: 78px; padding: 8px 14px; border-radius: 10px; background: var(--karte); }
+.tafel { padding: 12px 14px 4px; }
+.wahl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.wahl > .reihe { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--rille); }
+.wahl .reihe .reihe { display: flex; gap: 2px; }
+.wahl .wort { padding: 0 8px 0 10px; color: var(--grau); }
+.dj .wahl .knopf { background: none; box-shadow: none; font-size: 16px; }
+.dj .wahl .knopf:hover:enabled { background: rgba(255, 255, 255, .16); }
+.dj .wahl .knopf.an { background: #fff; color: #170d02; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.spalten, .dj li { display: grid; grid-template-columns: 44px minmax(0, 2.5fr) minmax(0, 1.35fr) 72px 56px minmax(0, 1.75fr) 62px 336px; column-gap: 16px; align-items: center; }
+.spalten { padding: 12px 8px 9px; color: var(--grau); font-weight: 600; border-bottom: 1px solid var(--linie); }
+.dj ol { list-style: none; margin: 0; padding: 0; }
+.dj li { min-height: 74px; padding: 8px; border-bottom: 1px solid var(--linie); transition: background .18s; }
+.dj li:last-child { border-bottom: 0; }
+.dj li:hover { background: rgba(255, 255, 255, .1); }
 .dj li.zieht { opacity: .4; }
-.dj li.ziel { box-shadow: 0 -4px 0 var(--gold); }
-.dj li.ziel-unten { box-shadow: 0 4px 0 var(--gold); }
-.dj .griff { display: flex; gap: 4px; cursor: grab; }
-.dj .griff button { width: 44px; height: 44px; background: var(--braun); font-size: 18px; }
-.dj li .cover { width: 54px; height: 54px; }
-.dj .song { flex: 0 1 340px; min-width: 150px; }
-.dj .song .titel { font-size: 27px; }
-.dj .grussfeld { flex: 1; min-width: 0; font-size: 19px; max-height: 92px; overflow-y: auto; }
-.dj .marke { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 6px; background: var(--braun2); font-size: 16px; }
-.dj .anzahl { width: 64px; text-align: center; font-size: 34px; font-weight: 700; color: var(--gold); }
-.dj .aktionen { display: flex; gap: 8px; }
-.dj .aktionen .knopf { min-height: 48px; background: var(--braun); }
-.dj .aktionen .knopf.gold { background: var(--gold); }
-.dj .aktionen .knopf.spaeter { background: var(--braun2); }
-.dj .leer { padding: 40px; text-align: center; font-size: 24px; border-radius: 10px; background: var(--karte); }
-.dj .login { max-width: 380px; margin: 8vh auto 0; padding: 28px; border-radius: 10px; background: var(--karte); display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: center; }
-.dj .login .logo { width: 190px; height: 139px; align-self: center; }
-.dj .login input { height: 58px; border: 2px solid var(--creme); border-radius: 10px; background: transparent; text-align: center; font-size: 30px; letter-spacing: 6px; }
-.dj .login .knopf { min-height: 56px; font-size: 24px; }
-@media (max-width: 1050px) {
-  .dj main { padding: 14px; }
-  .dj header { flex-wrap: wrap; gap: 10px; }
-  .dj header h1 { font-size: 34px; }
-  .dj .luecke { display: none; }
-  .dj li { flex-wrap: wrap; gap: 10px; }
-  .dj .song { flex: 1 1 200px; }
-  .dj .grussfeld { order: 5; flex: 1 1 100%; }
-  .dj .aktionen { order: 6; flex: 1 1 100%; }
-  .dj .aktionen .knopf { flex: 1; }
+.dj li.ziel { box-shadow: 0 -3px 0 var(--gold); }
+.dj li.ziel-unten { box-shadow: 0 3px 0 var(--gold); }
+.griff { display: flex; flex-direction: column; cursor: grab; }
+.griff button { width: 44px; height: 30px; background: none; font-size: 13px; color: var(--grau); }
+.griff button:hover:enabled { color: var(--gold); }
+.lied { min-width: 0; }
+.dj .lied { display: flex; align-items: center; gap: 14px; }
+.dj .cover { width: 54px; height: 54px; border-radius: 10px; }
+.song, .gruss, .dazu { min-width: 0; overflow-wrap: anywhere; }
+.dj .titel { font-size: 19px; line-height: 1.15; letter-spacing: -.015em; }
+.gruss { max-height: 84px; overflow-y: auto; scrollbar-width: thin; }
+.bpm b { display: block; font-size: 23px; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.bpm.passt b { color: #ffd98c; }
+.dazu .neben { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.marke { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 6px; background: rgba(255, 255, 255, .2); font-size: 14px; }
+.anzahl { font-size: 23px; font-weight: 700; letter-spacing: -.03em; }
+/* Ein Griff statt drei Klötze: gemeinsame Leiste mit Zeichen, Farbe erst beim Zeigen */
+.aktionen { display: flex; justify-self: end; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.dj .aktionen .knopf { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 13px 0 11px; border-radius: 0; background: none; box-shadow: none; }
+.dj .aktionen .knopf + .knopf { border-left: 1px solid rgba(255, 255, 255, .22); }
+.aktionen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ton); transition: color .18s; }
+.tun-spaeter { --ton: #ffc24d; } .tun-gespielt { --ton: #8fe3a6; } .tun-nein { --ton: #ff9f8c; } .tun-offen { --ton: #fff; }
+.dj .aktionen .knopf:hover:enabled, .dj .aktionen .knopf:focus-visible { background: var(--ton); color: #170d02; }
+.aktionen .knopf:hover:enabled svg, .aktionen .knopf:focus-visible svg { color: #170d02; }
+.dj .aktionen :focus-visible { outline-offset: -3px; }
+.dj .leer { padding: 40px; text-align: center; font-size: 20px; }
+#fragen { display: contents; }
+.frage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; background: rgba(20, 12, 3, .9); box-shadow: inset 0 0 0 2px var(--gold); font-size: 18px; }
+.frage span { flex: 1 1 300px; }
+.dj .login { max-width: 380px; margin: calc(11vw + 60px) auto 0; padding: 30px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.dj .login input { height: 58px; border: 0; border-radius: 12px; background: var(--rille); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); text-align: center; font-size: 28px; letter-spacing: 6px; }
+.dj .login .knopf { min-height: 54px; font-size: 18px; }
+@media (max-width: 1180px) {
+  .spalten { display: none; }
+  .wahl { margin-bottom: 6px; }
+  .dj li { grid-template: "l l l n" "b d m m" "g g g p" "a a a a" / 92px 60px minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 4px; }
+  .griff { grid-area: p; flex-direction: row; justify-content: flex-end; } .griff button { width: 38px; height: 44px; }
+  .dj .lied { grid-area: l; } .gruss { grid-area: g; max-height: none; } .gruss > div { display: inline; margin-right: 8px; }
+  .bpm { grid-area: b; } .dauer { grid-area: d; } .dazu { grid-area: m; } .anzahl { grid-area: n; text-align: right; }
+  .bpm::before { content: "BPM"; } .dauer::before { content: "Dauer"; } .dazu::before { content: "Passt dazu"; }
+  .bpm::before, .dauer::before, .dazu::before { display: block; color: var(--grau); }
+  .bpm b { display: inline; margin-right: 5px; }
+  .aktionen { grid-area: a; justify-self: stretch; }
+  .dj .aktionen .knopf { flex: 1 1 auto; justify-content: center; }
+  .oben { grid-template-columns: 1fr 1fr; gap: 14px; padding-top: calc(13vw + 20px); }
+  .oben > :last-child { grid-column: 2; }
 }
-.dj #app { display: contents; }
+@media (max-width: 760px) {
+  .dj::before { background-size: 990px auto; background-position: 50% -424px; }
+  .dj main { padding: 0 12px 20px; }
+  .dj #app { gap: 12px; }
+  .oben { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding-top: 122px; }
+  .oben > .glas { min-height: 0; padding: 14px 16px; }
+  .glas { border-radius: 18px; }
+  .dj h1 { font-size: 23px; } .dj .gross { font-size: 24px; }
+  .wahl { flex-wrap: nowrap; flex-direction: column; }
+  .wahl > .reihe { overflow-x: auto; scrollbar-width: none; } .wahl .wort { display: none; }
+  .dj .wahl .knopf { flex: none; font-size: 15px; }
+  .dj .login { margin-top: 150px; }
+  .dj .aktionen .knopf { padding: 0 9px 0 8px; gap: 5px; }
+  .griff button { width: 34px; }
+}
+@media (max-width: 385px) { .aktionen svg { display: none; } }
+@media (prefers-reduced-transparency: reduce) { .glas { background: #1a120a; backdrop-filter: none; } .glas::after { display: none; } }
 .gast h1, .gast label, .gast #rest { text-shadow: 0 1px 3px #120b04, 0 0 10px #120b04, 0 0 18px #120b04; }
 
 /* Stand der eigenen Wünsche */
@@ -108,10 +170,3 @@ button:disabled { opacity: .5; cursor: default; }
 /* Serato, Jetzt läuft, Playlist */
 .gast .laeuft { align-self: center; max-width: 100%; padding: 8px 16px; border-radius: 10px; background: var(--karte); text-align: center; font-size: 20px; overflow-wrap: anywhere; }
 .gast .laeuft b { color: var(--gold); font-weight: 700; }
-.dj .chip { padding: 0 14px; min-height: 46px; display: inline-flex; align-items: center; border-radius: 10px; background: var(--karte); font-size: 20px; max-width: 560px; overflow-wrap: anywhere; }
-.dj .chip#serato::before { content: ""; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--sand); opacity: .5; }
-.dj .chip#serato.an::before { background: var(--gold); opacity: 1; }
-.dj #fragen { display: contents; }
-.dj .frage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 10px; border: 2px solid var(--gold); background: var(--karte); font-size: 22px; }
-.dj .frage span { flex: 1 1 300px; }
-.dj .frage .knopf:not(.gold) { background: var(--braun); }

@@ -6,13 +6,13 @@ const docs = new URL("../docs", import.meta.url).pathname, port = Number(process
 const pool = new pg.Pool({ connectionString: process.env.DB });
 export const flags = { net: true, spotify: true, calls: 0 };
 const songs = [["Dancing Queen","ABBA"],["Gimme! Gimme! Gimme! (A Man After Midnight)","ABBA"],["Happy New Year","ABBA"],["Mr. Brightside","The Killers"],["Freed from Desire","Gala"],["99 Luftballons","Nena"],["Levels","Avicii"],["Major Tom (völlig losgelöst)","Peter Schilling"],["Angels","Robbie Williams"]]
-  .map(([name, a], i) => ({ id: String(i).padStart(22, "A"), name, artists: [{ name: a }], album: { images: [640,300,64].map((w) => ({ width: w, url: "https://i.scdn.co/image/c" + i + "w" + w })) } }));
+  .map(([name, a], i) => ({ id: String(i).padStart(22, "A"), name, duration_ms: 200000 + i * 1000, artists: [{ name: a }], album: { images: [640,300,64].map((w) => ({ width: w, url: "https://i.scdn.co/image/c" + i + "w" + w })) } }));
 export const spotify = async (url) => {
   flags.calls++;
   if (!flags.spotify) return new Response("", { status: 503 });
   if (url.includes("/api/token")) return Response.json({ access_token: "t", expires_in: 3600 });
   const q = new URL(url).searchParams.get("q");
-  return Response.json({ tracks: { items: songs.filter((s) => (s.name + s.artists[0].name).toLowerCase().includes(q)) } });
+  return Response.json({ tracks: { items: songs.filter((s) => (s.name + " " + s.artists[0].name).toLowerCase().includes(q)) } });
 };
 const suche = createHandler({ env: (k) => ({ SPOTIFY_CLIENT_ID: "x", SPOTIFY_CLIENT_SECRET: "geheim" })[k], fetch: spotify });
 const fake = fakeSpotify(pool);
@@ -33,7 +33,7 @@ http.createServer(async (req, res) => {
       const args = JSON.parse(b || "{}"), keys = Object.keys(args), fn = u.pathname.split("/").pop();
       const c = await pool.connect();
       try { await c.query("begin"); await c.query("set local role anon");
-        const r = await c.query(`select public.${pg.escapeIdentifier(fn)}(${keys.map((k, i) => `${pg.escapeIdentifier(k)} => $${i + 1}`)}) as r`, keys.map((k) => args[k]));
+        const r = await c.query(`select public.${pg.escapeIdentifier(fn)}(${keys.map((k, i) => `${pg.escapeIdentifier(k)} => $${i + 1}`)}) as r`, keys.map((k) => (Array.isArray(args[k]) && typeof args[k][0] === "object" ? JSON.stringify(args[k]) : args[k])));
         await c.query("commit"); res.writeHead(200, { ...cors, "Content-Type": "application/json" }); res.end(JSON.stringify(r.rows[0].r));
       } catch (e) { await c.query("rollback"); res.writeHead(e.code === "42501" ? 401 : 400, cors); res.end(e.message); } finally { c.release(); }
       return;

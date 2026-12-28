@@ -1,10 +1,13 @@
 "use strict";
 (() => {
-  const { rpc, playlist, store, el, ready } = window.MW;
+  const { rpc, search, playlist, store, el, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
   const TABS = [["offen", "Offen"], ["spaeter", "Kommt noch"], ["gespielt", "Gespielt"], ["nein", "Nein"]];
-  const SORTS = [["anzahl", "Anzahl"], ["neueste", "Neueste"], ["interpret", "Interpret"], ["eigene", "Eigene"]];
+  const SORTS = [["anzahl", "Anzahl"], ["neueste", "Neueste"], ["passt", "Passt jetzt"], ["bpm", "BPM"], ["interpret", "Interpret"], ["eigene", "Eigene"]];
+  const fitNow = (e) => window.MW_MISCHEN.fit(e.info, playing);
   const compare = {
+    passt: (a, b) => { const x = fitNow(a), y = fitNow(b); return y.fit - x.fit || Math.abs(x.diff ?? 999) - Math.abs(y.diff ?? 999) || b.count - a.count || a.pos - b.pos; },
+    bpm: (a, b) => (a.info.bpm ?? 999) - (b.info.bpm ?? 999) || a.pos - b.pos,
     anzahl: (a, b) => b.count - a.count || a.pos - b.pos,
     neueste: (a, b) => b.last_at.localeCompare(a.last_at) || b.pos - a.pos,
     interpret: (a, b) => a.artist.localeCompare(b.artist, "de") || a.title.localeCompare(b.title, "de"),
@@ -13,7 +16,7 @@
 
   let token = store.get("mw-dj");
   let sort = compare[store.get("mw-sort")] ? store.get("mw-sort") : "anzahl";
-  let tab = "offen", entries = [], plays = [], playing = null, showNow = true, spotify = { on: false }, paused = false, online = true, shown = "", dragId = null;
+  let tab = "offen", entries = [], plays = [], playing = null, playingSince = 0, showNow = true, spotify = { on: false }, paused = false, online = true, shown = "", dragId = null;
   let busy = 0, version = 0; // version: ein Abruf, der vor einer Änderung begann, darf sie nicht überschreiben
 
   const visible = () => entries.filter((e) => e.status === tab).sort(compare[sort]);
@@ -48,10 +51,12 @@
       paused = r.paused;
       plays = r.plays;
       playing = r.now;
+      playingSince = Date.now() - (r.now_ago ?? 0) * 1000;
       showNow = r.show_now;
       spotify = r.playlist;
       render();
       fromSerato();
+      songInfo();
       syncPlaylist();
     } catch {
       setOnline(false);
@@ -101,6 +106,23 @@
 
   const time = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   const knopf = (text, cls, onclick) => el("button", { type: "button", class: "knopf " + cls, disabled: !online, onclick }, text);
+  const mmss = (sec) => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
+
+  // Zeichen der Knöpfe als Linien, damit sie in jeder Größe scharf sind
+  const ICON = {
+    spaeter: "M4 6h10M4 11h10M4 16h6M17 12v8M13 16h8",
+    gespielt: "M5 12.5l4.5 4.5L19 7.5",
+    nein: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+    offen: "M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10",
+  };
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    p.setAttribute("d", ICON[name]);
+    svg.append(p);
+    return svg;
+  }
 
   function row(e) {
     const keys = (ev) => {
@@ -109,23 +131,45 @@
       move(e, ev.key === "ArrowUp" ? -1 : 1);
     };
     const actions = {
-      offen: [["Gespielt", "gold", "gespielt"], ["Kommt noch", "spaeter", "spaeter"], ["Nein", "", "nein"]],
-      spaeter: [["Gespielt", "gold", "gespielt"], ["Zurück", "spaeter", "offen"], ["Nein", "", "nein"]],
-      gespielt: [["Rückgängig", "spaeter", "offen"]],
-      nein: [["Rückgängig", "spaeter", "offen"]],
+      offen: [["Kommt noch", "spaeter"], ["Gespielt", "gespielt"], ["Nein", "nein"]],
+      spaeter: [["Zurück", "offen"], ["Gespielt", "gespielt"], ["Nein", "nein"]],
+      gespielt: [["Rückgängig", "offen"]],
+      nein: [["Rückgängig", "offen"]],
     }[e.status];
+    const { bpm, dur, m } = e.info, f = fitNow(e);
     return el("li", { "data-id": e.id, draggable: String(online) },
       el("span", { class: "griff", title: "Ziehen zum Sortieren", onkeydown: keys },
         el("button", { type: "button", class: "rauf", "aria-label": e.title + " nach oben", disabled: !online, onclick: () => move(e, -1) }, "▲"),
         el("button", { type: "button", class: "runter", "aria-label": e.title + " nach unten", disabled: !online, onclick: () => move(e, 1) }, "▼")),
-      e.cover ? el("img", { class: "cover", src: e.cover, alt: "", draggable: "false" }) : el("span", { class: "cover" }),
-      el("div", { class: "song" },
-        el("div", { class: "titel" }, e.title), el("div", { class: "neben" }, e.artist),
-        e.played_before ? el("span", { class: "marke" }, "lief schon") : null),
-      el("div", { class: "grussfeld neben" }, ...e.notes.map((n) => el("div", {}, n))),
-      el("span", { class: "neben" }, time(e.played_at ?? e.last_at)),
+      el("div", { class: "lied" },
+        e.cover ? el("img", { class: "cover", src: e.cover, alt: "", draggable: "false" }) : el("span", { class: "cover" }),
+        el("div", { class: "song" },
+          el("div", { class: "titel" }, e.title), el("div", { class: "neben" }, e.artist),
+          e.played_before ? el("span", { class: "marke" }, "lief schon") : null)),
+      el("div", { class: "gruss" }, ...e.notes.map((n) => el("div", {}, n)), el("div", { class: "neben" }, time(e.played_at ?? e.last_at))),
+      el("div", { class: "bpm" + (f.fit === 2 ? " passt" : "") }, el("b", {}, bpm ? String(bpm) : "–"), f.diff === null ? null : el("span", { class: "neben" }, (f.diff > 0 ? "+" : f.diff < 0 ? "−" : "±") + Math.abs(f.diff))),
+      el("div", { class: "dauer" }, dur ? mmss(dur) : "–"),
+      el("div", { class: "dazu" }, el("div", {}, m?.t ?? "–"), m ? el("div", { class: "neben" }, `${m.b} BPM · ${m.a}`) : null),
       el("span", { class: "anzahl" }, e.count + "×"),
-      el("div", { class: "aktionen" }, ...actions.map(([t, c, s]) => knopf(t, c, () => setStatus(e, s)))));
+      el("div", { class: "aktionen" }, ...actions.map(([t, s]) => {
+        const b = knopf(t, "tun-" + s, () => setStatus(e, s));
+        b.prepend(icon(s));
+        return b;
+      })));
+  }
+
+  // Zeilen gleiten an ihren neuen Platz, statt zu springen
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let shownTab = "";
+  function glide(draw) {
+    const at = new Map([...document.querySelectorAll("#liste li")].map((n) => [n.dataset.id, n.getBoundingClientRect().top]));
+    draw();
+    if (calm.matches || shownTab !== tab) { shownTab = tab; return; }
+    for (const n of document.querySelectorAll("#liste li")) {
+      const old = at.get(n.dataset.id), y = old === undefined ? 0 : old - n.getBoundingClientRect().top;
+      if (old === undefined) n.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+      else if (Math.abs(y) > 1) n.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
   }
 
   function render() {
@@ -135,18 +179,18 @@
     if (state === shown) return;
     shown = state;
     $("pausiert").hidden = !paused;
-    $("pause").textContent = paused ? "Wünsche wieder annehmen" : "Wünsche pausieren";
+    $("pause").textContent = paused ? "Wieder annehmen" : "Pausieren";
     $("pause").disabled = !online;
     $("export").disabled = !evening().length;
     renderStatus();
-    const pill = (key, text, active, go) => el("button", { type: "button", class: "knopf" + (active ? " gold" : ""), "aria-pressed": String(active), onclick: go }, text);
+    const pill = (key, text, active, go) => el("button", { type: "button", class: "knopf" + (active ? " an" : ""), "aria-pressed": String(active), onclick: go }, text);
     $("tabs").replaceChildren(...TABS.map(([k, t]) => pill(k, `${t} ${entries.filter((e) => e.status === k).length}`, k === tab, () => { tab = k; render(); })));
     $("sortierung").replaceChildren(...SORTS.map(([k, t]) => pill(k, t, k === sort, () => { sort = k; store.set("mw-sort", k); render(); })));
     const list = visible();
     // Tastatur-Fokus über das Neuzeichnen retten, sonst reißen die Pfeiltasten beim Aktualisieren ab.
     const active = document.activeElement, li = active?.closest?.("#liste li");
     const keep = li && { id: li.dataset.id, i: [...li.querySelectorAll("button")].indexOf(active) };
-    $("liste").replaceChildren(...(list.length ? list.map(row) : [el("p", { class: "leer" }, tab === "offen" ? "Noch keine offenen Wünsche." : "Hier ist noch nichts.")]));
+    glide(() => $("liste").replaceChildren(...(list.length ? list.map(row) : [el("p", { class: "leer" }, tab === "offen" ? "Noch keine offenen Wünsche." : "Hier ist noch nichts.")])));
     if (keep) document.querySelectorAll(`[data-id="${keep.id}"] button`)[keep.i]?.focus();
   }
 
@@ -232,7 +276,8 @@
       }
       const now = serato.now;
       if ((now?.key ?? null) !== sentNow) {
-        await rpc("mw_dj_now", { p_token: token, p_title: now?.title ?? null, p_artist: now?.artist ?? null, p_left: now?.left ?? 0 });
+        await rpc("mw_dj_now", { p_token: token, p_title: now?.title ?? null, p_artist: now?.artist ?? null, p_left: now?.left ?? 0,
+          p_info: now ? { bpm: now.bpm, key: now.tone, len: now.len, ago: Math.round(Date.now() / 1000) - now.start } : null });
         sentNow = now?.key ?? null;
         changed = true;
       }
@@ -242,6 +287,39 @@
     }
   }
   window.MW_SERATO?.on((state) => { serato = state; });
+
+  // ---------- BPM, Dauer, passendes Lied ----------
+  // Aus der Serato-Bibliothek, sobald sich Wünsche oder Bibliothek ändern. Fehlt die Dauer, hilft die Spotify-Suche.
+  let asked = "", looking = false;
+  const searched = new Set();
+  async function songInfo() {
+    if (looking || busy || !online || !token) return;
+    const wishes = entries.map((e) => ({ id: e.id, title: e.title, artist: e.artist, spotify_id: e.spotify_id, status: e.status }));
+    const state = JSON.stringify([wishes, serato?.version]);
+    const missing = entries.filter((e) => e.spotify_id && !e.info.dur && !searched.has(e.id)).slice(0, 3);
+    if (state === asked && !missing.length) return;
+    looking = true;
+    try {
+      let found = [];
+      if (serato?.version && state !== asked) found = await window.MW_SERATO.lookup(wishes);
+      for (const e of missing) {
+        if (found.find((f) => f.id === e.id)?.info.dur) continue;
+        searched.add(e.id);
+        const hit = (await search(`${e.title} ${e.artist}`.slice(0, 80)).catch(() => [])).find((t) => t.id === e.spotify_id);
+        if (hit?.dur) found = [...found, { id: e.id, info: { dur: hit.dur } }];
+      }
+      const same = (e, info) => Object.entries(info).every(([k, v]) => JSON.stringify(e.info[k] ?? null) === JSON.stringify(v ?? null));
+      const news = found.filter((f) => { const e = entries.find((x) => x.id === f.id); return e && !same(e, f.info); });
+      if (news.length) {
+        const r = await rpc("mw_dj_info", { p_token: token, p_infos: news });
+        if (!r.ok) return;
+        version++;
+      }
+      asked = state;
+    } catch { /* beim nächsten Durchlauf wieder */ } finally {
+      looking = false;
+    }
+  }
 
   // ---------- Spotify-Playlist ----------
   let synced = null, syncing = false, syncError = false, retryAt = 0;
@@ -277,12 +355,13 @@
     $("serato").hidden = !serato;
     $("serato").textContent = TEXT[serato?.state] ?? "";
     $("serato").classList.toggle("an", serato?.state === "offen");
-    $("laeuft").textContent = playing ? `Jetzt läuft: ${playing.title}${playing.artist ? " · " + playing.artist : ""}` : "Gerade läuft nichts";
+    $("laeuft").replaceChildren(...(playing ? [el("div", { class: "gross" }, playing.title), el("div", {}, playing.artist)] : [el("div", { class: "gross" }, "Gerade läuft nichts"), el("div", {}, "Serato meldet das Lied nach 30 Sekunden.")]));
+    tick();
     $("zeigen").textContent = showNow ? "Gäste sehen das" : "Für Gäste aus";
     $("zeigen").setAttribute("aria-pressed", String(showNow));
     $("zeigen").disabled = $("playlist").disabled = !online;
     const n = entries.filter((e) => e.status === "spaeter" && e.spotify_id).length;
-    $("playlist").textContent = spotify.on ? `Spotify-Playlist: ${n} ${n === 1 ? "Wunsch" : "Wünsche"}` : "Spotify-Playlist verbinden";
+    $("playlist").textContent = spotify.on ? `Playlist ${n}` : "Playlist verbinden";
     $("playlist").classList.toggle("gold", !spotify.on);
     $("playlist-fehler").hidden = !syncError;
     $("playlist-fehler").textContent = "Die Spotify-Playlist lässt sich gerade nicht aktualisieren. Das Programm versucht es weiter.";
@@ -298,6 +377,15 @@
         knopf("Ja, abhaken", "gold", () => answer(true)), knopf("Nein", "", () => answer(false)));
     }));
   }
+
+  // Restzeit und Balken, ohne die Liste neu zu zeichnen
+  function tick() {
+    const len = playing?.len, gone = (Date.now() - playingSince) / 1000;
+    $("zeit").style.width = len ? Math.min(100, (gone / len) * 100) + "%" : "0";
+    const info = playing ? [playing.bpm ? el("div", { class: "gross" }, playing.bpm + " BPM") : "", len ? el("div", {}, "noch " + mmss(Math.max(0, len - gone))) : ""] : [];
+    $("laeuft-info").replaceChildren(...info);
+  }
+  setInterval(() => { if (token && !document.hidden) tick(); }, 1000);
 
   // Der ganze Abend: alles aus Serato, dazu von Hand abgehakte Wünsche, die Serato nicht kennt.
   function evening() {

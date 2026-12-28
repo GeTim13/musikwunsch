@@ -50,6 +50,7 @@ export function createHandler({ env, fetch, now = Date.now }) {
         id: t.id,
         title: t.name,
         artist: (t.artists ?? []).map((a) => a.name).join(", "),
+        dur: t.duration_ms ? Math.round(t.duration_ms / 1000) : null,
         // kleinstes Bild, das auf dem Handy noch scharf ist
         cover: ([...images].reverse().find((i) => i.width >= 150) ?? images[0])?.url ?? null,
       };

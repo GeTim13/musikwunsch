@@ -7,12 +7,12 @@
 <meta name="robots" content="noindex">
 <title>Musikwünsche · DJ</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="dj">
 <main>
-  <form class="login" id="login" novalidate hidden>
-    <img class="logo" src="assets/logo.webp" alt="Kastenkeller">
+  <form class="login glas" id="login" novalidate hidden>
+    <h1>Musikwünsche</h1>
     <label for="pin">DJ-PIN</label>
     <input id="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
     <button class="knopf gold">Anmelden</button>
@@ -20,37 +20,40 @@
   </form>
 
   <div id="app" hidden>
-    <header>
-      <img class="logo" src="assets/logo.webp" alt="Kastenkeller">
-      <h1>Musikwünsche</h1>
-      <button class="knopf rand" id="pause" type="button">Wünsche pausieren</button>
-      <button class="knopf rand" id="export" type="button">Export</button>
-      <button class="knopf" id="abmelden" type="button">Abmelden</button>
-    </header>
-    <div class="leiste status">
-      <span class="chip" id="serato" hidden></span>
-      <span class="chip" id="laeuft"></span>
-      <button class="knopf" id="zeigen" type="button"></button>
-      <span class="luecke"></span>
-      <button class="knopf" id="playlist" type="button"></button>
+    <div class="oben">
+      <section class="glas">
+        <div class="laeuft"><div id="laeuft"></div><div id="laeuft-info"></div></div>
+        <div class="zeit"><div id="zeit"></div></div>
+      </section>
+      <header class="glas">
+        <div class="titelzeile"><h1>Musikwünsche</h1><span id="serato" hidden></span><button class="knopf leise" id="abmelden" type="button">Abmelden</button></div>
+        <div class="knoepfe">
+          <button class="knopf" id="pause" type="button">Pausieren</button>
+          <button class="knopf" id="zeigen" type="button"></button>
+          <button class="knopf" id="playlist" type="button"></button>
+          <button class="knopf" id="export" type="button">Export</button>
+        </div>
+      </header>
     </div>
-    <p class="meldung" id="playlist-fehler" role="alert" hidden></p>
-    <div id="fragen"></div>
     <p class="meldung" id="offline" role="alert" hidden>Offline: keine Verbindung zum Internet. Sobald sie wieder da ist, lädt die Liste von selbst nach.</p>
+    <p class="meldung" id="playlist-fehler" role="alert" hidden></p>
     <p class="meldung gold" id="pausiert" hidden>Pausiert: Gäste können gerade nichts wünschen.</p>
-    <nav class="leiste">
-      <span id="tabs" class="leiste"></span>
-      <span class="luecke"></span>
-      <span>Sortieren:</span>
-      <span id="sortierung" class="leiste"></span>
-    </nav>
-    <ol id="liste"></ol>
+    <div id="fragen"></div>
+    <div class="glas tafel">
+      <nav class="wahl">
+        <span id="tabs" class="reihe"></span>
+        <span class="reihe"><span class="wort">Sortieren</span><span id="sortierung" class="reihe"></span></span>
+      </nav>
+      <div class="spalten" aria-hidden="true"><span></span><span>Lied</span><span>Gruß</span><span>BPM</span><span>Dauer</span><span>Passt dazu</span><span>Wünsche</span><span></span></div>
+      <ol id="liste"></ol>
+    </div>
   </div>
 </main>
 <script src="config.js"></script>
-<script src="api.js?v=5"></script>
-<script src="xlsx.js?v=5"></script>
-<script src="abgleich.js?v=5"></script>
-<script src="dj.js?v=5"></script>
+<script src="api.js?v=6"></script>
+<script src="xlsx.js?v=6"></script>
+<script src="abgleich.js?v=6"></script>
+<script src="mischen.js?v=6"></script>
+<script src="dj.js?v=6"></script>
 </body>
 </html>
