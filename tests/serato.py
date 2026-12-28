@@ -27,6 +27,8 @@ with sync_playwright() as p:
             time.sleep(.2)
         raise AssertionError((have,want))
     zeile("Levels").get_by_role("button",name="Kommt noch").click(); zeile("99 Luft").get_by_role("button",name="Kommt noch").click(); liste(["6","5"]); expect(dj.locator("#playlist")).to_have_text("Spotify-Playlist: 2 Wünsche")
+    # Reihenfolge ziehen: die Playlist zieht mit
+    tab("Kommt noch"); dj.get_by_role("button",name="Neueste").click(); liste(["5","6"]); dj.locator("li").nth(1).drag_to(dj.locator("li").nth(0),target_position={"x":400,"y":8}); expect(dj.locator("li .titel").nth(0)).to_have_text("Levels"); t=time.time(); liste(["6","5"]); print("Reihenfolge in der Playlist nach %.1f s"%(time.time()-t)); tab("Offen")
     now=int(time.time()*1000)
     songs=[dict(key="1",at=now-400000,title="Freed from Desire",artist="Gala",spotify_id=None),dict(key="2",at=now-35000,title="Levels (Radio Edit)",artist="AVICII",spotify_id=None),dict(key="3",at=now-31000,title="Angels (Party Remix)",artist="DJ X",spotify_id=None)]
     dj.evaluate("s=>window.serato(s)",dict(state="offen",plays=songs,now=dict(key="2",title="Levels (Radio Edit)",artist="AVICII",left=200))); t=time.time()

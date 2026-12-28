@@ -7,6 +7,26 @@ const CORS = {
 const REDIRECT = "https://getim13.github.io/musikwunsch/";
 const API = "https://api.spotify.com/v1";
 
+// Kürzeste Folge von Verschiebungen, bis die gewünschten Lieder in der richtigen Reihenfolge stehen.
+// Fremde Lieder behalten ihren Platz. Ergebnis: [von, vor] wie bei Spotify (range_start, insert_before).
+export function moves(uris, want) {
+  const items = uris.map((uri) => ({ uri })), wanted = new Set(want);
+  const first = new Map();
+  for (const i of items) if (wanted.has(i.uri) && !first.has(i.uri)) first.set(i.uri, i);
+  const sorted = want.map((u) => first.get(u)).filter(Boolean), movable = new Set(sorted);
+  const target = items.map((i) => (movable.has(i) ? sorted.shift() : i));
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    while (items[i] !== target[i]) {
+      const down = items[i + 1] === target[i]; // ein Lied wandert nach unten: ein Schritt statt vieler
+      const from = down ? i : items.indexOf(target[i]), to = down ? target.indexOf(items[i]) : i;
+      items.splice(to, 0, items.splice(from, 1)[0]);
+      out.push([from, down ? to + 1 : to]);
+    }
+  }
+  return out;
+}
+
 export function createHandler({ env, fetch }) {
   const json = (body, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -37,7 +57,7 @@ export function createHandler({ env, fetch }) {
     return data;
   }
 
-  async function sync(token) {
+  async function sync(token, order) {
     const plan = await db("mw_sp_plan", { p_token: token });
     if (!plan.ok) return plan;
     try {
@@ -63,11 +83,12 @@ export function createHandler({ env, fetch }) {
       };
 
       let id = plan.playlist, ours = new Set(plan.ours);
-      const inside = new Set();
+      let list = [];
       const contents = async () => {
+        list = [];
         for (let offset = 0; offset < 1000; offset += 50) {
           const page = await call("GET", `/playlists/${id}/items?limit=50&offset=${offset}`);
-          for (const i of page.items ?? []) { const t = i?.item ?? i?.track; if (t?.uri) inside.add(t.uri); }
+          for (const i of page.items ?? []) list.push((i?.item ?? i?.track)?.uri ?? null);
           if (!page.next) return;
         }
       };
@@ -78,9 +99,13 @@ export function createHandler({ env, fetch }) {
         id = (await call("POST", "/me/playlists", { name: "Kastenkeller Wünsche", description: "Musikwünsche, die noch kommen. Gespielte Lieder verschwinden von selbst.", public: false })).id;
         await db("mw_sp_playlist", { p_playlist: id });
         ours = new Set();
+        list = [];
       }
 
-      const want = new Set(plan.want);
+      // Was hinein soll, steht in der Datenbank. Die Reihenfolge ist die, die der DJ gerade sieht.
+      const rank = new Map(order.map((id, i) => ["spotify:track:" + id, i])), place = (u) => rank.get(u) ?? Infinity;
+      const wanted = [...new Set(plan.want)].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
+      const want = new Set(wanted), inside = new Set(list);
       const add = [...want].filter((u) => !inside.has(u));
       const gone = [...ours].filter((u) => !want.has(u));
       const remove = gone.filter((u) => inside.has(u));
@@ -90,7 +115,11 @@ export function createHandler({ env, fetch }) {
       }
       for (let i = 0; i < remove.length; i += 100) await call("DELETE", `/playlists/${id}/items`, { items: remove.slice(i, i + 100).map((uri) => ({ uri })) });
       if (gone.length) await db("mw_sp_mark", { p_add: [], p_remove: gone, p_unlock: false });
-      return { ok: true, added: add.length, removed: remove.length };
+
+      list = [...list.filter((u) => !remove.includes(u)), ...add];
+      const steps = list.length < 1000 ? moves(list, wanted) : [];
+      for (const [from, before] of steps) await call("PUT", `/playlists/${id}/items`, { range_start: from, insert_before: before, range_length: 1 });
+      return { ok: true, added: add.length, removed: remove.length, moved: steps.length };
     } finally {
       await db("mw_sp_mark", { p_add: [], p_remove: [], p_unlock: true });
     }
@@ -115,7 +144,7 @@ export function createHandler({ env, fetch }) {
         await db("mw_sp_token", { p_refresh: data.refresh_token });
         return json({ ok: true });
       }
-      if (body.action === "sync") return json(await sync(String(body.token ?? "")));
+      if (body.action === "sync") return json(await sync(String(body.token ?? ""), (Array.isArray(body.order) ? body.order : []).slice(0, 1000).map(String)));
       return json({ ok: false, error: "ungueltig" }, 400);
     } catch (e) {
       console.error(String(e));

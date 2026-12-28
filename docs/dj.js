@@ -246,14 +246,14 @@
   // ---------- Spotify-Playlist ----------
   let synced = null, syncing = false, syncError = false, retryAt = 0;
 
-  // Hält "Kommt noch" und Playlist gleich, sobald sich die Liste geändert hat.
+  // Hält "Kommt noch" und Playlist gleich, auch in der Reihenfolge, sobald sich die Liste geändert hat.
   async function syncPlaylist() {
     if (!spotify.on) { synced = null; syncError = false; return; }
-    const want = entries.filter((e) => e.status === "spaeter" && e.spotify_id).map((e) => e.spotify_id).sort().join();
+    const order = entries.filter((e) => e.status === "spaeter" && e.spotify_id).sort(compare[sort]).map((e) => e.spotify_id), want = order.join();
     if (syncing || busy || want === synced || Date.now() < retryAt) return;
     syncing = true;
     try {
-      const r = await playlist("sync", { token });
+      const r = await playlist("sync", { token, order });
       if (r.ok) { synced = want; syncError = false; } else retryAt = Date.now() + 5000;
     } catch {
       retryAt = Date.now() + 15000;

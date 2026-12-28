@@ -1,7 +1,7 @@
 // Serato-Verlauf, Abgleich, "Jetzt läuft" und Spotify-Playlist
 import test from "node:test"; import assert from "node:assert/strict"; import pg from "pg"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 import { randomUUID as handy } from "node:crypto"; import { DatabaseSync } from "node:sqlite"; import { createRequire } from "node:module";
-import { createHandler } from "../supabase/functions/playlist/handler.js"; import { fakeSpotify } from "./spotify.mjs"; import "../docs/abgleich.js";
+import { createHandler, moves } from "../supabase/functions/playlist/handler.js"; import { fakeSpotify } from "./spotify.mjs"; import "../docs/abgleich.js";
 const { createWatcher } = createRequire(import.meta.url)("../desktop/serato.js"); const { compare, find } = globalThis.MW_ABGLEICH;
 const pool = new pg.Pool({ connectionString: process.env.DB }), anon = new pg.Client(process.env.DB); await anon.connect(); await anon.query("set role anon");
 const uhr = (t) => pool.query("update test_clock set t = $1", [`2026-12-31 ${t}+01`]);
@@ -74,11 +74,19 @@ test("Playlist: Kommt noch hinein, Gespielt/Nein/Zurück heraus, eigene Lieder b
   const url = new URL((await go({ action: "start", token })).url), state = url.searchParams.get("state"); assert.equal(url.searchParams.get("redirect_uri"), "https://getim13.github.io/musikwunsch/"); assert.ok(!url.href.includes("geheim"));
   assert.equal((await go({ action: "finish", code: "c", state: "dj-falsch" })).error, "abgelaufen"); assert.equal((await go({ action: "finish", code: "c", state })).ok, true); assert.equal((await go({ action: "finish", code: "c", state })).error, "abgelaufen"); assert.equal((await list()).playlist.on, true);
   for (let n = 1; n <= 4; n++) await wish(n); await call("mw_wish", handy(), null, "Freitext", "", null, ""); const id = (await list()).entries.map((e) => e.id);
-  for (const n of [0, 1, 2, 4]) await set(id[n], "spaeter"); assert.deepEqual(await sync(), { ok: true, added: 3, removed: 0 }); assert.deepEqual(f.lists.PL1, [u(1), u(2), u(3)]);
-  f.lists.PL1.push(u(4), u(77)); await set(id[3], "spaeter"); assert.deepEqual(await sync(), { ok: true, added: 0, removed: 0 }); // Lied 4 hat der DJ selbst hineingelegt
-  await call("mw_dj_play", token, "k1", "Lied 1", "Band 1", null, 30, id[0], true); await set(id[1], "nein"); await set(id[2], "offen"); await set(id[3], "gespielt"); assert.deepEqual(await sync(), { ok: true, added: 0, removed: 3 }); assert.deepEqual(f.lists.PL1, [u(4), u(77)]);
+  for (const n of [0, 1, 2, 4]) await set(id[n], "spaeter"); assert.deepEqual(await sync(), { ok: true, added: 3, removed: 0, moved: 0 }); assert.deepEqual(f.lists.PL1, [u(1), u(2), u(3)]);
+  f.lists.PL1.push(u(4), u(77)); await set(id[3], "spaeter"); assert.deepEqual(await sync(), { ok: true, added: 0, removed: 0, moved: 0 }); // Lied 4 hat der DJ selbst hineingelegt
+  await call("mw_dj_play", token, "k1", "Lied 1", "Band 1", null, 30, id[0], true); await set(id[1], "nein"); await set(id[2], "offen"); await set(id[3], "gespielt"); assert.deepEqual(await sync(), { ok: true, added: 0, removed: 3, moved: 0 }); assert.deepEqual(f.lists.PL1, [u(4), u(77)]);
   f.mode = "aus"; await set(id[1], "spaeter"); assert.equal((await sync()).error, "spotify"); f.mode = "ok"; assert.equal((await sync()).added, 1);
   delete f.lists.PL1; f.lists.x = []; assert.equal((await sync()).added, 1); assert.equal((await list()).playlist.id, "PL2"); assert.deepEqual(f.lists.PL2, [u(2)]);
   await pool.query("select mw_reset()"); assert.equal((await sync()).removed, 1); await pool.query("update mw_spotify set locked_until = mw_now() + interval '9 seconds'"); assert.equal((await sync()).error, "belegt"); await uhr("22:00:10");
   f.mode = "weg"; assert.equal((await sync()).error, "aus"); assert.equal((await list()).playlist.on, false);
+});
+test("Reihenfolge: 5 auf 1 und 1 auf 5 je ein Schritt, fremde Lieder bleiben stehen", async () => {
+  const run = (l, w) => { const a = [...l], m = moves(l, w); for (const [f, b] of m) { const [x] = a.splice(f, 1); a.splice(b - (b > f ? 1 : 0), 0, x); } return [a.join(""), m.length]; }, L = [..."abcde"];
+  assert.deepEqual(run(L, [..."eabcd"]), ["eabcd", 1]); assert.deepEqual(run(L, [..."bcdea"]), ["bcdea", 1]); assert.deepEqual(run(L, L), ["abcde", 0]); assert.equal(run([..."aXbYc"], [..."cab"])[0], "cXaYb");
+  for (let i = 0; i < 3000; i++) { const mix = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]), n = i % 9, w = mix([..."abcdefghi"].slice(0, n)), l = mix([...w, "X", "Y", null, w[0] ?? "Z"]), [r, c] = run(l.map((x) => x ?? "-"), w); let first = [...new Set([...r].filter((x) => w.includes(x)))]; assert.ok(c <= l.length * 2, "Schritte " + c); if (!w[0]) assert.equal(c, 0); else { const seen = new Set(), pos = l.map((x) => w.includes(x) && !seen.has(x) && seen.add(x)); assert.equal([...r].filter((_, k) => pos[k]).join(""), w.join("")); assert.equal([...r].filter((_, k) => !pos[k]).join(""), l.filter((_, k) => !pos[k]).map((x) => x ?? "-").join("")); } }
+  const f = fakeSpotify(pool), h = createHandler({ env: f.env, fetch: f.fetch }), sync = async (order) => (await h(new Request("http://x", { method: "POST", body: JSON.stringify({ action: "sync", token, order }) }))).json(), nums = () => f.lists.PL1.map((x) => +x.slice(-1)).join("");
+  await pool.query("update mw_spotify set refresh_token='r'"); for (let n = 1; n <= 5; n++) await wish(n); for (const e of (await list()).entries) await call("mw_dj_set_status", token, e.id, "spaeter");
+  await sync([1, 2, 3, 4, 5].map(sid)); assert.equal(nums(), "12345"); assert.equal((await sync([5, 1, 2, 3, 4].map(sid))).moved, 1); assert.equal(nums(), "51234"); f.lists.PL1.splice(1, 0, "spotify:track:X9"); await sync([1, 2, 3, 4, 5, 9].map(sid)); assert.equal(nums(), "192345"); await sync("quatsch"); assert.equal(nums(), "192345");
 });

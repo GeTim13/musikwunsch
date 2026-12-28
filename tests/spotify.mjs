@@ -19,6 +19,7 @@ export function fakeSpotify(pool) {
     if (!f.lists[id]) return new Response("", { status: 404 });
     const b = o.body && JSON.parse(o.body);
     if (m === "GET") { const off = +u.searchParams.get("offset"); return Response.json({ items: f.lists[id].slice(off, off + 50).map((uri) => ({ item: { uri } })), next: f.lists[id].length > off + 50 ? "x" : null }); }
+    if (m === "PUT") { const [x] = f.lists[id].splice(b.range_start, 1); f.lists[id].splice(b.insert_before - (b.insert_before > b.range_start ? 1 : 0), 0, x); }
     if (m === "POST") f.lists[id].push(...b.uris);
     if (m === "DELETE") f.lists[id] = f.lists[id].filter((x) => !b.items.some((i) => i.uri === x));
     return Response.json({ snapshot_id: "s" });
