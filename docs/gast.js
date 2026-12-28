@@ -29,11 +29,46 @@
     $("rest").textContent = q.paused ? "" : `Noch ${q.left} von 5 Wünschen in dieser Stunde`;
   }
 
+  const STAND = {
+    offen: () => "Beim DJ",
+    spaeter: () => "Kommt noch!",
+    gespielt: (w) => `Lief um ${clock(w.played_at)} Uhr`,
+    nein: () => "Klappt heute leider nicht",
+  };
+  const NEWS = {
+    spaeter: (w) => `„${w.title}“ kommt noch!`,
+    gespielt: (w) => Date.now() - new Date(w.played_at) < 600_000 ? `„${w.title}“ lief gerade!` : `„${w.title}“ lief um ${clock(w.played_at)} Uhr.`,
+    nein: (w) => `„${w.title}“ klappt heute leider nicht. Wünsch dir gern was anderes!`,
+  };
+  let hideNews = 0;
+
+  // Zeigt den Stand der eigenen Wünsche und meldet, was sich seit dem letzten Blick geändert hat.
+  function showWishes(wishes) {
+    $("meine").hidden = !wishes.length;
+    $("meine-liste").replaceChildren(...wishes.map((w) => el("div", { class: "lied stand-" + w.status },
+      w.cover ? el("img", { class: "cover", src: w.cover, alt: "", width: 48, height: 48 }) : el("span", { class: "cover" }),
+      el("span", { class: "text" }, el("div", { class: "titel" }, w.title), el("div", { class: "neben" }, w.artist)),
+      el("span", { class: "stand" }, STAND[w.status](w)))));
+    let known = {};
+    try { known = JSON.parse(store.get("mw-stand")) ?? {}; } catch { /* unlesbar: neu anfangen */ }
+    const news = wishes.filter((w) => NEWS[w.status] && (known[w.id] ?? "offen") !== w.status).map((w) => NEWS[w.status](w));
+    store.set("mw-stand", JSON.stringify(Object.fromEntries(wishes.map((w) => [w.id, w.status]))));
+    if (!news.length) return;
+    $("meldung").replaceChildren(...news.map((t) => el("div", {}, t)));
+    $("meldung").hidden = false;
+    navigator.vibrate?.(200);
+    clearTimeout(hideNews);
+    hideNews = setTimeout(() => { $("meldung").hidden = true; }, 12000);
+  }
+  $("meldung").addEventListener("click", () => { $("meldung").hidden = true; });
+
   async function refresh() {
     if (sending) return;
     try {
       const q = await rpc("mw_status", { p_device: device });
-      if (!sending) showQuota(q);
+      if (sending) return;
+      showQuota(q);
+      showWishes(q.wishes ?? []);
     } catch {
       if (!quota) notice("Keine Verbindung. Bitte prüf dein Handynetz.");
     }
@@ -129,6 +164,7 @@
       sending = false;
       $("senden").disabled = false;
       $("senden").textContent = "Ab zum DJ";
+      refresh();
     }
   });
 
@@ -144,6 +180,6 @@
 
   if (!ready) return notice("Die Wunschliste ist noch nicht eingerichtet.");
   refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 10000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();

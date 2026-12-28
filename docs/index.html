@@ -8,9 +8,10 @@
 <meta name="theme-color" content="#120b04">
 <title>Musikwunsch · Kastenkeller</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="gast">
+<button class="meldung" id="meldung" type="button" aria-live="assertive" hidden></button>
 <main>
   <h1>Wünsch dir was!</h1>
   <p class="hinweis" id="hinweis" role="status" hidden></p>
@@ -39,9 +40,14 @@
   </section>
 
   <p class="mitte" id="rest"></p>
+
+  <section id="meine" class="liste" hidden>
+    <h2>Deine Wünsche</h2>
+    <div class="liste" id="meine-liste"></div>
+  </section>
 </main>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="gast.js"></script>
+<script src="gast.js?v=3"></script>
 </body>
 </html>

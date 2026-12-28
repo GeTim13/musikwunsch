@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Musikwünsche · DJ</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="dj">
 <main>
@@ -24,6 +24,7 @@
       <img class="logo" src="assets/logo.webp" alt="Kastenkeller">
       <h1>Musikwünsche</h1>
       <button class="knopf rand" id="pause" type="button">Wünsche pausieren</button>
+      <button class="knopf rand" id="export" type="button">Export</button>
       <button class="knopf" id="abmelden" type="button">Abmelden</button>
     </header>
     <p class="meldung" id="offline" role="alert" hidden>Offline: keine Verbindung zum Internet. Sobald sie wieder da ist, lädt die Liste von selbst nach.</p>
@@ -39,6 +40,7 @@
 </main>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="dj.js"></script>
+<script src="xlsx.js?v=3"></script>
+<script src="dj.js?v=3"></script>
 </body>
 </html>

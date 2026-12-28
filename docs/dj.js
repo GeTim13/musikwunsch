@@ -2,7 +2,7 @@
 (() => {
   const { rpc, store, el, ready } = window.MW;
   const $ = (id) => document.getElementById(id);
-  const TABS = [["offen", "Offen"], ["spaeter", "Später"], ["gespielt", "Gespielt"], ["nein", "Nein"]];
+  const TABS = [["offen", "Offen"], ["spaeter", "Kommt noch"], ["gespielt", "Gespielt"], ["nein", "Nein"]];
   const SORTS = [["anzahl", "Anzahl"], ["neueste", "Neueste"], ["interpret", "Interpret"], ["eigene", "Eigene"]];
   const compare = {
     anzahl: (a, b) => b.count - a.count || a.pos - b.pos,
@@ -101,7 +101,7 @@
       move(e, ev.key === "ArrowUp" ? -1 : 1);
     };
     const actions = {
-      offen: [["Gespielt", "gold", "gespielt"], ["Später", "spaeter", "spaeter"], ["Nein", "", "nein"]],
+      offen: [["Gespielt", "gold", "gespielt"], ["Kommt noch", "spaeter", "spaeter"], ["Nein", "", "nein"]],
       spaeter: [["Gespielt", "gold", "gespielt"], ["Zurück", "spaeter", "offen"], ["Nein", "", "nein"]],
       gespielt: [["Rückgängig", "spaeter", "offen"]],
       nein: [["Rückgängig", "spaeter", "offen"]],
@@ -115,7 +115,7 @@
         el("div", { class: "titel" }, e.title), el("div", { class: "neben" }, e.artist),
         e.played_before ? el("span", { class: "marke" }, "lief schon") : null),
       el("div", { class: "grussfeld neben" }, ...e.notes.map((n) => el("div", {}, n))),
-      el("span", { class: "neben" }, time(e.last_at)),
+      el("span", { class: "neben" }, time(e.played_at ?? e.last_at)),
       el("span", { class: "anzahl" }, e.count + "×"),
       el("div", { class: "aktionen" }, ...actions.map(([t, c, s]) => knopf(t, c, () => setStatus(e, s)))));
   }
@@ -129,6 +129,7 @@
     $("pausiert").hidden = !paused;
     $("pause").textContent = paused ? "Wünsche wieder annehmen" : "Wünsche pausieren";
     $("pause").disabled = !online;
+    $("export").disabled = !entries.some((e) => e.status === "gespielt");
     const pill = (key, text, active, go) => el("button", { type: "button", class: "knopf" + (active ? " gold" : ""), "aria-pressed": String(active), onclick: go }, text);
     $("tabs").replaceChildren(...TABS.map(([k, t]) => pill(k, `${t} ${entries.filter((e) => e.status === k).length}`, k === tab, () => { tab = k; render(); })));
     $("sortierung").replaceChildren(...SORTS.map(([k, t]) => pill(k, t, k === sort, () => { sort = k; store.set("mw-sort", k); render(); })));
@@ -196,6 +197,17 @@
   });
   $("abmelden").addEventListener("click", () => showLogin());
   $("pause").addEventListener("click", () => { const next = !paused; change(() => { paused = next; }, "mw_dj_pause", { p_paused: next }); });
+
+  // Gespielte Lieder in der Reihenfolge des Abends als Excel-Datei, ohne Namen und Grüße
+  $("export").addEventListener("click", () => {
+    const played = entries.filter((e) => e.status === "gespielt" && e.played_at).sort((a, b) => a.played_at.localeCompare(b.played_at));
+    if (!played.length) return;
+    // Der Abend zählt bis 12 Uhr mittags zum Vortag: Silvester bleibt auch nach Mitternacht der 31.12.
+    const day = new Date(new Date(played[0].played_at).getTime() - 12 * 3600_000).toLocaleDateString("sv-SE");
+    const url = URL.createObjectURL(window.playedSheet(played));
+    el("a", { href: url, download: `Gespielte Lieder ${day}.xlsx` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
 
   function start() {
     $("login").hidden = true;

@@ -34,6 +34,8 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 
 - Das Limit hängt am Browser des Handys. Wer Browserdaten löscht oder im privaten Fenster surft, bekommt neue Wünsche.
 - Wird ein mit „Nein“ markiertes Lied nochmal gewünscht, steigt dort nur der Zähler.
+- Gäste sehen auf ihrer Seite den Stand ihrer eigenen Wünsche. Änderungen erscheinen dort 10 Sekunden nach dem Klick des DJs.
+- „Export“ speichert alle als „Gespielt“ markierten Lieder als Excel-Datei. Vor `mw_reset()` exportieren.
 - Nach 10 falschen PINs sind neue Anmeldungen 10 Minuten gesperrt. Wer angemeldet ist, bleibt drin.
 
 ## Tests

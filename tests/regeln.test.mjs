@@ -73,6 +73,20 @@ test("verschiedene Spotify-Versionen desselben Lieds: 1 Eintrag, Zähler 3", asy
   await call("mw_wish", handy(), sid(4), "Mr. Brightside", "ItaloBrothers", null, "");
   assert.deepEqual((await dj()).map((x) => x.count), [3, 1]);
 });
+test("Stand für Gäste: erst nach 10 Sekunden, Zurücknehmen bleibt unsichtbar", async () => {
+  const d = handy(); await wish(d, 1); const id = (await dj())[0].id, stand = async (h = d) => (await call("mw_status", h)).wishes.map((w) => w.status);
+  assert.deepEqual(await stand(), ["offen"]);
+  await uhr("2026-12-31 22:01:00+01"); await call("mw_dj_set_status", token, id, "nein"); await uhr("2026-12-31 22:01:09+01"); assert.deepEqual(await stand(), ["offen"]);
+  await call("mw_dj_set_status", token, id, "offen"); await uhr("2026-12-31 22:01:12+01"); assert.deepEqual(await stand(), ["offen"]);
+  await uhr("2026-12-31 22:02:00+01"); await call("mw_dj_set_status", token, id, "spaeter"); await uhr("2026-12-31 22:02:10+01"); assert.deepEqual(await stand(), ["spaeter"]);
+  await call("mw_dj_set_status", token, id, "gespielt"); assert.equal((await call("mw_status", d)).wishes[0].played_at, null); await uhr("2026-12-31 22:02:20+01"); assert.deepEqual(await stand(), ["gespielt"]);
+  assert.deepEqual(await stand(handy()), []);
+});
+test("Spielzeit: gesetzt bei Gespielt, weg nach Rückgängig", async () => {
+  await wish(handy(), 1); const id = (await dj())[0].id; await uhr("2026-12-31 23:10:00+01"); await call("mw_dj_set_status", token, id, "gespielt");
+  assert.equal(new Date((await dj())[0].played_at).toISOString(), "2026-12-31T22:10:00.000Z"); await uhr("2026-12-31 23:20:00+01"); await call("mw_dj_set_status", token, id, "gespielt");
+  assert.equal(new Date((await dj())[0].played_at).toISOString(), "2026-12-31T22:10:00.000Z"); await call("mw_dj_set_status", token, id, "offen"); assert.equal((await dj())[0].played_at, null);
+});
 test("Suche: ab 2 Zeichen, max. 10, Zwischenspeicher, neue Anmeldung bei 401, 502 bei Ausfall", async () => {
   let api = 0, tok = 0, mode = "ok"; const f = async (u) => { if (u.includes("token")) { tok++; return Response.json({ access_token: "t" + tok, expires_in: 3600 }); } api++; if (mode === "401") { mode = "ok"; return new Response("", { status: 401 }); } if (mode === "aus") return new Response("", { status: 500 });
     return Response.json({ tracks: { items: [...Array(15)].map((_, i) => ({ id: "i" + i, name: i < 3 ? "Hit" + (i === 2 ? " - Remastered 2011" : "") : "n" + i, artists: [{ name: "a" }, { name: "b" }], album: { images: [] } })) } }); };

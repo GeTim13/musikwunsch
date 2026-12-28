@@ -19,6 +19,9 @@ else {
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.on("before-input-event", (e, input) => { if (input.type === "keyDown" && input.key === "F11") win.setFullScreen(!win.isFullScreen()); });
+    win.webContents.session.on("will-download", (_e, item) => item.setSaveDialogOptions({
+      title: "Gespielte Lieder speichern", defaultPath: path.join(app.getPath("documents"), item.getFilename()), filters: [{ name: "Excel", extensions: ["xlsx"] }],
+    }));
     win.loadFile(path.join(web, "dj.html"));
   });
   app.on("window-all-closed", () => app.quit());
