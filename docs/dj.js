@@ -16,7 +16,7 @@
 
   let token = store.get("mw-dj");
   let sort = compare[store.get("mw-sort")] ? store.get("mw-sort") : "anzahl";
-  let tab = "offen", entries = [], plays = [], playing = null, playingSince = 0, showNow = true, spotify = { on: false }, paused = false, online = true, shown = "", dragId = null;
+  let tab = "offen", partyAt = null, resetAt = null, stats = null, pastId = null, entries = [], plays = [], playing = null, playingSince = 0, showNow = true, spotify = { on: false }, paused = false, online = true, shown = "", dragId = null;
   let busy = 0, version = 0; // version: ein Abruf, der vor einer Änderung begann, darf sie nicht überschreiben
 
   const visible = () => entries.filter((e) => e.status === tab).sort(compare[sort]);
@@ -54,6 +54,15 @@
       playingSince = Date.now() - (r.now_ago ?? 0) * 1000;
       showNow = r.show_now;
       spotify = r.playlist;
+      partyAt = r.party_at;
+      // Nach einem Reset muss Serato das laufende Lied noch einmal melden.
+      if (resetAt !== null && resetAt !== r.reset_at) sentNow = null;
+      resetAt = r.reset_at;
+      if (tab === "zahlen") {
+        const s = await rpc("mw_dj_stats", { p_token: token });
+        if (mine !== version || !token) return;
+        if (s.ok) stats = s;
+      }
       render();
       fromSerato();
       songInfo();
@@ -159,7 +168,7 @@
   function render() {
     if (!token || dragId) return;
     // Nur neu zeichnen, wenn sich etwas geändert hat: sonst springt die Liste alle 2 Sekunden.
-    const state = JSON.stringify([entries, plays, playing, showNow, spotify, syncError, serato?.state, paused, online, tab, sort]);
+    const state = JSON.stringify([entries, plays, playing, showNow, spotify, syncError, serato?.state, paused, online, tab, sort, partyAt, tab === "zahlen" && [stats, pastId]]);
     if (state === shown) return;
     shown = state;
     $("pausiert").hidden = !paused;
@@ -167,9 +176,19 @@
     $("pause").disabled = !online;
     $("export").disabled = !evening().length;
     renderStatus();
+    const numbers = tab === "zahlen";
+    $("probe").hidden = Boolean(partyAt);
+    $("reset").disabled = $("starten").disabled = !online;
+    $("statistik").classList.toggle("an", numbers);
+    $("statistik").setAttribute("aria-pressed", String(numbers));
+    $("sortieren").hidden = $("liste").hidden = numbers;
+    document.querySelector(".spalten").hidden = numbers;
+    $("zahlen").hidden = !numbers;
     const pill = (key, text, active, go) => el("button", { type: "button", class: "knopf" + (active ? " an" : ""), "aria-pressed": String(active), onclick: go }, text);
     $("tabs").replaceChildren(...TABS.map(([k, t]) => pill(k, `${t} ${entries.filter((e) => e.status === k).length}`, k === tab, () => { tab = k; render(); })));
     $("sortierung").replaceChildren(...SORTS.map(([k, t]) => pill(k, t, k === sort, () => { sort = k; store.set("mw-sort", k); render(); })));
+    if (numbers) return renderNumbers();
+    $("zahlen").replaceChildren();
     const list = visible();
     // Tastatur-Fokus über das Neuzeichnen retten, sonst reißen die Pfeiltasten beim Aktualisieren ab.
     const active = document.activeElement, li = active?.closest?.("#liste li");
@@ -234,6 +253,90 @@
   });
   $("abmelden").addEventListener("click", () => showLogin());
   $("pause").addEventListener("click", () => { const next = !paused; change(() => { paused = next; }, "mw_dj_pause", { p_paused: next }); });
+
+  // ---------- Probelauf, Party, Rückfrage ----------
+  let answer = null;
+  function ask({ title, text, yes, pin = false, red = false, run }) {
+    answer = run;
+    $("frage-titel").textContent = title;
+    $("frage-text").textContent = text;
+    $("frage-fehler").textContent = "";
+    $("frage-pin").hidden = !pin;
+    $("frage-pin").querySelector("input").value = "";
+    $("frage-ja").textContent = yes;
+    $("frage-ja").className = "knopf " + (red ? "rot" : "gold");
+    $("frage-ja").disabled = false;
+    $("frage").showModal();
+    (pin ? $("frage-pin").querySelector("input") : $("frage-nein")).focus();
+  }
+  $("frage-nein").addEventListener("click", () => $("frage").close());
+  $("frage-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if ($("frage-ja").disabled) return;
+    $("frage-ja").disabled = true;
+    busy++; // solange keine alten Listen anzeigen
+    try {
+      const r = await answer($("frage-pin").querySelector("input").value);
+      if (r.error === "pin") { $("frage").close(); return showLogin("Bitte neu anmelden."); }
+      if (!r.ok) {
+        $("frage-fehler").textContent = { falsch: "Falsche PIN.", gesperrt: "Zu viele Fehlversuche. Warte 10 Minuten.", party: "Die Party läuft schon. Ein Reset geht nur im Probelauf." }[r.error] ?? "Das hat nicht geklappt.";
+        return;
+      }
+      $("frage").close();
+    } catch {
+      $("frage-fehler").textContent = "Keine Verbindung. Versuch es gleich noch einmal.";
+    } finally {
+      busy--;
+      version++;
+      $("frage-ja").disabled = false;
+      load();
+    }
+  });
+  const empty = (start) => async () => {
+    const r = await rpc("mw_dj_reset", { p_token: token, p_start: start });
+    if (r.ok) { tab = "offen"; stats = null; }
+    return r;
+  };
+  const count = () => entries.length === 1 ? "1 Wunschlied" : `${entries.length} Wunschlieder`;
+  $("reset").addEventListener("click", () => ask({
+    title: "Alles löschen?", yes: "Ja, alles löschen", red: true, run: empty(false),
+    text: `${count()} und alle gespielten Lieder werden gelöscht, dazu die 5-Wünsche-Zähler der Handys. Das lässt sich nicht rückgängig machen.`,
+  }));
+  $("starten").addEventListener("click", () => ask({
+    title: "Party starten?", yes: "Ja, Party starten", run: empty(true),
+    text: `Die Liste vom Probelauf wird geleert (${count()}), dann zählt die Statistik. Der Reset-Knopf verschwindet.`,
+  }));
+  $("statistik").addEventListener("click", () => { tab = "zahlen"; pastId = null; render(); load(); });
+
+  // ---------- Statistik ----------
+  const day = (iso) => new Date(new Date(iso).getTime() - 12 * 3600_000).toLocaleDateString("de-DE");
+  function renderNumbers() {
+    if (!stats) return $("zahlen").replaceChildren(el("p", { class: "leer" }, online ? "Moment …" : "Offline: Statistik nicht verfügbar."));
+    const old = stats.past.find((p) => p.id === pastId), s = old?.stats ?? stats.stats;
+    const share = (n) => (s.lieder ? ` (${Math.round((n / s.lieder) * 100)} %)` : "");
+    const max = Math.max(1, ...s.stunden.map((h) => h.n));
+    const fact = (n, text) => el("div", {}, el("b", {}, String(n)), el("span", {}, text));
+    const pick = (id, text) => el("button", { type: "button", class: "knopf" + (id === pastId ? " an" : ""), "aria-pressed": String(id === pastId), onclick: () => { pastId = id; render(); } }, text);
+    const top = (title, list, line) => el("div", {}, el("h2", {}, title), list.length ? el("ol", {}, ...list.map(line)) : el("p", {}, "Noch nichts."));
+    $("zahlen").replaceChildren(...[
+      stats.past.length ? el("div", { class: "wahl" }, el("span", { class: "reihe" }, pick(null, stats.party_at ? "Heute" : "Probelauf"), ...stats.past.map((p) => pick(p.id, day(p.party_at))))) : null,
+      el("p", { class: "neben" }, old ? `Party vom ${day(old.party_at)}, ${time(old.party_at)} bis ${time(old.ended_at)} Uhr` : stats.party_at ? `Party läuft seit ${time(stats.party_at)} Uhr` : "Vorschau aus dem Probelauf. Diese Zahlen werden nicht gespeichert."),
+      el("div", { class: "fakten" }, fact(s.wuensche, "Wünsche"), fact(s.handys, "Handys"), fact(s.gespielt, "Lieder gespielt"),
+        fact(s.erfuellt, "Wunschlieder gespielt" + share(s.erfuellt)), fact(s.abgelehnt, "abgelehnt" + share(s.abgelehnt)), fact(s.warten === null ? "–" : s.warten + " min", "typische Wartezeit")),
+      el("div", { class: "tops" },
+        top("Top-Lieder", s.top_lieder, (t) => el("li", {}, el("span", {}, t.title, el("span", { class: "neben" }, (t.artist ? " · " + t.artist : "") + (t.gespielt ? " · lief" : ""))), el("b", {}, t.n + "×"))),
+        top("Top-Interpreten", s.top_interpreten, (t) => el("li", {}, el("span", {}, t.artist), el("b", {}, t.n + "×"))),
+        el("div", {}, el("h2", {}, "Wünsche pro Stunde"), ...(s.stunden.length ? s.stunden.map((h) => {
+          const bar = el("i", {});
+          bar.style.width = (h.n / max) * 100 + "%";
+          return el("div", { class: "stunde" }, el("span", {}, time(h.ab).slice(0, 2) + " Uhr"), el("span", {}, bar), el("b", {}, String(h.n)));
+        }) : [el("p", {}, "Noch nichts.")]))),
+      stats.party_at && !old ? knopf("Party beenden", "", () => ask({
+        title: "Party beenden?", yes: "Party beenden", pin: true, run: (pin) => rpc("mw_dj_end", { p_token: token, p_pin: pin }),
+        text: "Die Statistik wird gespeichert, danach bist du wieder im Probelauf. Mach vorher den Export: Der nächste Reset löscht die Liste der gespielten Lieder.",
+      })) : null,
+    ].filter(Boolean));
+  }
 
   // ---------- Serato ----------
   let serato = null, sending = false, sentNow = null;
@@ -381,13 +484,14 @@
   }
 
   // Alle gespielten Lieder in der Reihenfolge des Abends als Excel-Datei, ohne Namen und Grüße
-  $("export").addEventListener("click", () => {
+  $("export").addEventListener("click", async () => {
     const played = evening();
     if (!played.length) return;
     // Der Abend zählt bis 12 Uhr mittags zum Vortag: Silvester bleibt auch nach Mitternacht der 31.12.
-    const day = new Date(new Date(played[0].played_at).getTime() - 12 * 3600_000).toLocaleDateString("sv-SE");
-    const url = URL.createObjectURL(window.playedSheet(played));
-    el("a", { href: url, download: `Gespielte Lieder ${day}.xlsx` }).click();
+    const date = new Date(new Date(played[0].played_at).getTime() - 12 * 3600_000).toLocaleDateString("sv-SE");
+    const s = await rpc("mw_dj_stats", { p_token: token }).catch(() => null); // offline: nur die Lieder
+    const url = URL.createObjectURL(window.playedSheet(played, s?.ok ? s : null));
+    el("a", { href: url, download: `Gespielte Lieder ${date}.xlsx` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
 

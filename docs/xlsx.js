@@ -39,7 +39,7 @@
   // Excel zählt Tage seit 1899-12-30, in Ortszeit
   const serial = (iso) => { const d = new Date(iso); return (d.getTime() - d.getTimezoneOffset() * 60000) / 86400000 + 25569; };
 
-  window.playedSheet = (entries) => {
+  window.playedSheet = (entries, info) => {
     const text = (ref, v, s = 0) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
     const links = [];
     const rows = entries.map((e, i) => {
@@ -51,15 +51,28 @@
     const header = ["Nr.", "Gespielt um", "Titel", "Interpret", "Gewünscht", "Spotify"].map((t, i) => text("ABCDEF"[i] + "1", t, 1)).join("");
     const cols = [6, 18, 42, 36, 10, 56].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
     const sheet = `${HEAD}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData><row r="1">${header}</row>${rows.join("")}</sheetData>${links.length ? `<hyperlinks>${links.map(([ref, id]) => `<hyperlink ref="${ref}" r:id="${id}"/>`).join("")}</hyperlinks>` : ""}</worksheet>`;
+    let row = 0;
+    const line = (style, ...cells) => { row++; return `<row r="${row}">${cells.map((v, i) => { const ref = "ABC"[i] + row; return typeof v === "number" ? `<c r="${ref}"><v>${v}</v></c>` : text(ref, v ?? "", style); }).join("")}</row>`; };
+    const s = info?.stats, hour = (iso) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const numbers = s && [
+      line(1, info.party_at ? "Statistik der Party" : "Statistik aus dem Probelauf", "Wert"),
+      line(0, "Wünsche", s.wuensche), line(0, "Handys", s.handys), line(0, "Lieder gespielt", s.gespielt), line(0, "Wunschlieder", s.lieder), line(0, "davon gespielt", s.erfuellt),
+      line(0, "davon abgelehnt", s.abgelehnt), line(0, "davon offen", s.offen), line(0, "Typische Wartezeit in Minuten", s.warten ?? "–"),
+      line(0), line(1, "Top-Lieder", "Wünsche", "Interpret"), ...s.top_lieder.map((t) => line(0, t.title, t.n, t.artist)),
+      line(0), line(1, "Top-Interpreten", "Wünsche"), ...s.top_interpreten.map((t) => line(0, t.artist, t.n)),
+      line(0), line(1, "Wünsche ab", "Anzahl"), ...s.stunden.map((h) => line(0, hour(h.ab) + " Uhr", h.n)),
+    ].join("");
+    const second = numbers && `${HEAD}<worksheet ${NS}><cols><col min="1" max="1" width="42" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="36" customWidth="1"/></cols><sheetData>${numbers}</sheetData></worksheet>`;
     const styles = `${HEAD}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy\\ hh:mm"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFB52E"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
     const type = (part, t) => `<Override PartName="${part}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${t}+xml"/>`;
     return zip([
-      ["[Content_Types].xml", `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${type("/xl/workbook.xml", "sheet.main")}${type("/xl/worksheets/sheet1.xml", "worksheet")}${type("/xl/styles.xml", "styles")}</Types>`],
+      ["[Content_Types].xml", `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${type("/xl/workbook.xml", "sheet.main")}${type("/xl/worksheets/sheet1.xml", "worksheet")}${second ? type("/xl/worksheets/sheet2.xml", "worksheet") : ""}${type("/xl/styles.xml", "styles")}</Types>`],
       ["_rels/.rels", rels([["rId1", "officeDocument", "xl/workbook.xml"]])],
-      ["xl/workbook.xml", `${HEAD}<workbook ${NS}><sheets><sheet name="Gespielt" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-      ["xl/_rels/workbook.xml.rels", rels([["rId1", "worksheet", "worksheets/sheet1.xml"], ["rId2", "styles", "styles.xml"]])],
+      ["xl/workbook.xml", `${HEAD}<workbook ${NS}><sheets><sheet name="Gespielt" sheetId="1" r:id="rId1"/>${second ? '<sheet name="Statistik" sheetId="2" r:id="rId3"/>' : ""}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", rels([["rId1", "worksheet", "worksheets/sheet1.xml"], ["rId2", "styles", "styles.xml"], ...(second ? [["rId3", "worksheet", "worksheets/sheet2.xml"]] : [])])],
       ["xl/styles.xml", styles],
       ["xl/worksheets/sheet1.xml", sheet],
+      ...(second ? [["xl/worksheets/sheet2.xml", second]] : []),
       ...(links.length ? [["xl/worksheets/_rels/sheet1.xml.rels", rels(links.map(([, id, url]) => [id, "hyperlink", url, true]))]] : []),
     ]);
   };

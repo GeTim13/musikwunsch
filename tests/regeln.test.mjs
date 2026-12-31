@@ -94,3 +94,22 @@ test("Suche: ab 2 Zeichen, max. 10, Zwischenspeicher, neue Anmeldung bei 401, 50
   assert.deepEqual((await get("a"))[1].tracks, []); assert.equal(api, 0); const [, r] = await get("abba"); assert.equal(r.tracks.length, 8); assert.equal(r.tracks[0].artist, "a, b"); assert.ok(!JSON.stringify(r).includes("geheim"));
   await get("ABBA"); assert.equal(api, 1); mode = "401"; assert.equal((await get("nena"))[0], 200); assert.equal(tok, 2); mode = "aus"; assert.equal((await get("gala"))[0], 502);
 });
+test("Reset nur im Probelauf, Party starten leert, Ende nur mit PIN und Statistik bleibt", async () => {
+  const d = handy(); for (let i = 1; i <= 5; i++) await wish(d, i); assert.equal((await wish(d, 6)).error, "limit");
+  assert.equal((await call("mw_dj_reset", "falsch", false)).error, "pin"); assert.equal((await dj()).length, 5);
+  assert.equal((await call("mw_dj_reset", token, false)).ok, true); assert.equal((await dj()).length, 0); assert.equal((await wish(d, 1)).left, 4); assert.equal((await call("mw_dj_list", token)).party_at, null);
+  assert.equal((await call("mw_dj_reset", token, true)).ok, true); assert.equal((await dj()).length, 0); assert.ok((await call("mw_dj_list", token)).party_at);
+  await wish(d, 1, "Lisa"); for (const x of [false, true]) assert.equal((await call("mw_dj_reset", token, x)).error, "party"); assert.equal((await dj()).length, 1);
+  assert.equal((await call("mw_dj_end", token, "000000")).error, "falsch"); assert.equal((await call("mw_dj_end", "falsch", "271828")).error, "pin"); assert.ok((await call("mw_dj_list", token)).party_at);
+  const n = (await call("mw_dj_stats", token)).past.length; assert.equal((await call("mw_dj_end", token, "271828")).ok, true); assert.equal((await dj()).length, 1);
+  await call("mw_dj_reset", token, false); const s = await call("mw_dj_stats", token); assert.equal(s.past.length, n + 1); assert.equal(s.past[0].stats.wuensche, 1); assert.equal(s.stats.wuensche, 0); assert.ok(!JSON.stringify(s).includes("Lisa"));
+  await assert.rejects(anon.query("select * from public.mw_parties"), /permission denied/); await assert.rejects(anon.query("select public.mw_stats()"), /permission denied/);
+  assert.equal((await call("mw_dj_stats", "falsch")).error, "pin");
+});
+test("Statistik: feste Zahlen", async () => {
+  const [a, b, c] = [handy(), handy(), handy()]; for (const d of [a, b, c]) await wish(d, 1); await wish(a, 2); await uhr("23:05"); await wish(b, 3);
+  const e = await dj(), id = (n) => e.find((x) => x.title === "Lied " + n).id; await uhr("23:10"); await call("mw_dj_set_status", token, id(1), "gespielt"); await call("mw_dj_set_status", token, id(2), "nein"); await call("mw_dj_play", token, "k1", "Ohne Wunsch", "X", null, 0, null, false);
+  const s = (await call("mw_dj_stats", token)).stats;
+  assert.deepEqual([s.wuensche, s.handys, s.lieder, s.erfuellt, s.abgelehnt, s.offen, s.gespielt, s.warten], [5, 3, 3, 1, 1, 1, 2, 70]);
+  assert.deepEqual(s.stunden.map((x) => x.n), [4, 1]); assert.equal(s.top_lieder[0].title, "Lied 1"); assert.equal(s.top_lieder[0].n, 3); assert.equal(s.top_lieder[0].gespielt, true); assert.equal(s.top_interpreten[0].artist, "Band 1");
+});

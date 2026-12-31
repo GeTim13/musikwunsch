@@ -105,7 +105,7 @@ button:disabled { opacity: .5; cursor: default; }
 .wahl .wort { padding: 0 8px 0 10px; color: var(--grau); }
 .dj .wahl .knopf { background: none; box-shadow: none; font-size: 16px; }
 .dj .wahl .knopf:hover:enabled { background: rgba(255, 255, 255, .16); }
-.dj .wahl .knopf.an { background: #fff; color: #170d02; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.dj .wahl .knopf.an, .dj .wahl .knopf.an:hover:enabled { background: #fff; color: #170d02; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
 .spalten, .dj li { display: grid; grid-template-columns: 44px minmax(0, 2.5fr) minmax(0, 1.35fr) 72px 56px minmax(0, 1.75fr) 62px 336px; column-gap: 16px; align-items: center; }
 .spalten { padding: 12px 8px 9px; color: var(--grau); font-weight: 600; border-bottom: 1px solid var(--linie); }
 .dj ol { list-style: none; margin: 0; padding: 0; }
@@ -140,12 +140,33 @@ button:disabled { opacity: .5; cursor: default; }
 .dj .aktionen :focus-visible { outline-offset: -3px; }
 .dj .leer { padding: 40px; text-align: center; font-size: 20px; }
 #fragen { display: contents; }
+.dj [hidden] { display: none; }
+.probe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px 9px 18px; border-radius: 14px; background: rgba(20, 12, 3, .9); box-shadow: inset 0 0 0 1px rgba(255, 181, 46, .7); }
+.probe span { flex: 1 1 260px; }
+.dj .knopf.rot { background: #c4231c; font-weight: 700; } .dj .knopf.rot:hover:enabled { background: #dd3a32; }
+.dj dialog { width: min(460px, calc(100% - 24px)); padding: 26px; border: 0; border-radius: 18px; color: #fff; background: #1a1006; box-shadow: 0 30px 80px #000, inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.dj dialog::backdrop { background: rgba(5, 3, 1, .78); }
+.dj dialog h2 { margin: 0 0 10px; font-size: 25px; font-weight: 700; }
+.dj dialog p { margin: 0; font-size: 17px; line-height: 1.4; }
+.dj dialog label { display: block; margin-top: 16px; } .dj dialog input { display: block; width: 100%; height: 52px; margin-top: 6px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--rille); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); font-size: 24px; letter-spacing: 5px; }
+#frage-fehler { min-height: 24px; margin-top: 8px; color: #ffb3a6; font-weight: 600; }
+.dj dialog .knoepfe { justify-content: flex-end; } .dj dialog .knopf { min-height: 50px; padding: 0 18px; font-size: 17px; }
+#zahlen { padding: 16px 8px 18px; } #zahlen p { margin: 0 0 14px; } #zahlen > .wahl { margin-bottom: 14px; }
+#zahlen h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+.fakten { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 20px; padding: 14px 0; border-block: 1px solid var(--linie); }
+.fakten b { display: block; font-size: 34px; line-height: 1.1; color: #ffd98c; white-space: nowrap; }
+.tops { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 20px 36px; margin: 20px 0; }
+#zahlen li { display: flex; justify-content: space-between; gap: 12px; min-height: 0; padding: 7px 0; overflow-wrap: anywhere; } #zahlen li:hover { background: none; }
+#zahlen li b { white-space: nowrap; }
+.stunde { display: grid; grid-template-columns: 58px 1fr 30px; align-items: center; gap: 10px; padding: 6px 0; } .stunde b { text-align: right; }
+.stunde i { display: block; height: 12px; border-radius: 3px; background: var(--gold); }
 .frage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 14px; background: rgba(20, 12, 3, .9); box-shadow: inset 0 0 0 2px var(--gold); font-size: 18px; }
 .frage span { flex: 1 1 300px; }
 .dj .login { max-width: 380px; margin: calc(11vw + 60px) auto 0; padding: 30px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
 .dj .login input { height: 58px; border: 0; border-radius: 12px; background: var(--rille); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); text-align: center; font-size: 28px; letter-spacing: 6px; }
 .dj .login .knopf { min-height: 54px; font-size: 18px; }
 @media (max-width: 1180px) {
+  .fakten { grid-template-columns: repeat(3, 1fr); }
   .spalten { display: none; }
   .wahl { margin-bottom: 6px; }
   .dj li { grid-template: "l l l n" "b d m m" "g g g p" "a a a a" / 92px 60px minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 4px; }
@@ -174,6 +195,7 @@ button:disabled { opacity: .5; cursor: default; }
   .dj .login { margin-top: 150px; }
   .dj .aktionen .knopf { padding: 0 9px 0 8px; gap: 5px; }
   .griff button { width: 34px; }
+  .tops { grid-template-columns: 1fr; } .fakten { grid-template-columns: 1fr 1fr; } .probe .knopf { flex: 1; }
 }
 @media (max-width: 385px) { .aktionen svg { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .glas { background: #1a120a; backdrop-filter: none; } .glas::after { display: none; } }

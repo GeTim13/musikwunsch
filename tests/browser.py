@@ -64,5 +64,18 @@ with sync_playwright() as p:
     for q,n in [("levels","Levels"),("gala","Freed"),("nena","99")]:
         g.tap("#nochmal"); g.fill("#suche",q); g.get_by_role("button",name=n).tap(); g.tap("#senden"); expect(g.locator("#fertig")).to_be_visible()
     expect(g.locator("#hinweis")).to_contain_text("verbraucht"); expect(g.locator("#nochmal")).to_be_hidden(); g.screenshot(path=OUT+"/gast-limit.png")
+    # Statistik, Reset mit Bestätigung, Party starten und beenden
+    zeile("Levels").get_by_role("button",name="Gespielt").click(); dj.wait_for_timeout(500)
+    dj.click("#statistik"); expect(dj.locator("#zahlen")).to_contain_text("Vorschau aus dem Probelauf"); expect(dj.locator("#zahlen")).to_contain_text("Happy New Year"); expect(dj.locator("#sortieren")).to_be_hidden(); dj.wait_for_timeout(300); dj.screenshot(path=OUT+"/dj-zahlen.png",full_page=True)
+    dj.set_viewport_size({"width":390,"height":844}); assert dj.evaluate("document.documentElement.scrollWidth")<=390; dj.screenshot(path=OUT+"/dj-zahlen-handy.png",full_page=True); dj.set_viewport_size({"width":1280,"height":844})
+    with dj.expect_download() as dl: dj.click("#export")
+    dl.value.save_as(OUT+"/export2.xlsx"); wb=openpyxl.load_workbook(OUT+"/export2.xlsx"); assert wb.sheetnames==["Gespielt","Statistik"]; [print([c.value for c in r]) for r in wb["Statistik"].iter_rows()]
+    tab("Offen"); vorher=dj.locator("li").count(); assert vorher>3
+    dj.click("#reset"); expect(dj.locator("#frage")).to_contain_text("nicht rückgängig"); dj.screenshot(path=OUT+"/dj-reset.png"); dj.click("#frage-nein"); expect(dj.locator("#frage")).to_be_hidden(); dj.wait_for_timeout(2300); assert dj.locator("li").count()==vorher,"Abbrechen löscht"
     dj.set_viewport_size({"width":390,"height":844}); dj.screenshot(path=OUT+"/dj-handy.png")
-    assert dj.evaluate("document.documentElement.scrollWidth")<=390; print("Fehler in der Konsole:",errs or "keine")
+    assert dj.evaluate("document.documentElement.scrollWidth")<=390; dj.set_viewport_size({"width":1280,"height":844})
+    dj.click("#reset"); dj.click("#frage-ja"); expect(dj.locator("#liste")).to_contain_text("Noch keine"); g.reload(); expect(g.locator("#rest")).to_have_text("Noch 5 von 5 Wünschen in dieser Stunde"); expect(g.locator("body")).not_to_contain_text("Deine Wünsche",use_inner_text=True)
+    w("","Levels","Avicii",1,6); expect(dj.locator("li")).to_have_count(1); dj.click("#starten"); dj.click("#frage-ja"); expect(dj.locator("#probe")).to_be_hidden(); expect(dj.locator("#liste")).to_contain_text("Noch keine")
+    w("","Levels","Avicii",2,6); expect(dj.locator("li")).to_have_count(1); dj.screenshot(path=OUT+"/dj-party.png"); dj.click("#statistik"); expect(dj.locator("#zahlen")).to_contain_text("Party läuft seit")
+    dj.get_by_role("button",name="Party beenden").click(); dj.fill("#frage-pin input","000000"); dj.keyboard.press("Enter"); expect(dj.locator("#frage-fehler")).to_have_text("Falsche PIN."); dj.fill("#frage-pin input","271828"); dj.keyboard.press("Enter"); expect(dj.locator("#probe")).to_be_visible(); expect(dj.locator("#zahlen .wahl")).to_contain_text("Probelauf")
+    print("Fehler in der Konsole:",errs or "keine")

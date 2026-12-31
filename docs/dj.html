@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Musikwünsche · DJ</title>
 <link rel="icon" href="assets/logo.webp">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="dj">
 <main>
@@ -38,22 +38,37 @@
     <p class="meldung" id="offline" role="alert" hidden>Offline: keine Verbindung zum Internet. Sobald sie wieder da ist, lädt die Liste von selbst nach.</p>
     <p class="meldung" id="playlist-fehler" role="alert" hidden></p>
     <p class="meldung gold" id="pausiert" hidden>Pausiert: Gäste können gerade nichts wünschen.</p>
+    <div class="probe" id="probe" hidden>
+      <span><b>Probelauf.</b> Probier alles aus. Die Statistik zählt erst ab „Party starten“.</span>
+      <button class="knopf" id="reset" type="button">Reset</button>
+      <button class="knopf gold" id="starten" type="button">Party starten</button>
+    </div>
     <div id="fragen"></div>
     <div class="glas tafel">
       <nav class="wahl">
-        <span id="tabs" class="reihe"></span>
-        <span class="reihe"><span class="wort">Sortieren</span><span id="sortierung" class="reihe"></span></span>
+        <span class="reihe"><span id="tabs" class="reihe"></span><button class="knopf" id="statistik" type="button">Statistik</button></span>
+        <span class="reihe" id="sortieren"><span class="wort">Sortieren</span><span id="sortierung" class="reihe"></span></span>
       </nav>
       <div class="spalten" aria-hidden="true"><span></span><span>Lied</span><span>Gruß</span><span>BPM</span><span>Dauer</span><span>Passt dazu</span><span>Wünsche</span><span></span></div>
       <ol id="liste"></ol>
+      <section id="zahlen" aria-label="Statistik" hidden></section>
     </div>
   </div>
 </main>
+<dialog id="frage" aria-labelledby="frage-titel">
+  <form method="dialog" id="frage-form" novalidate>
+    <h2 id="frage-titel"></h2>
+    <p id="frage-text"></p>
+    <label id="frage-pin" hidden>DJ-PIN<input type="password" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+    <p id="frage-fehler" role="alert"></p>
+    <div class="knoepfe"><button class="knopf" id="frage-nein" type="button">Abbrechen</button><button class="knopf" id="frage-ja"></button></div>
+  </form>
+</dialog>
 <script src="config.js"></script>
-<script src="api.js?v=8"></script>
-<script src="xlsx.js?v=8"></script>
-<script src="abgleich.js?v=8"></script>
-<script src="mischen.js?v=8"></script>
-<script src="dj.js?v=8"></script>
+<script src="api.js?v=9"></script>
+<script src="xlsx.js?v=9"></script>
+<script src="abgleich.js?v=9"></script>
+<script src="mischen.js?v=9"></script>
+<script src="dj.js?v=9"></script>
 </body>
 </html>

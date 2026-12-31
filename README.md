@@ -27,7 +27,7 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 
 ## Vor der Party
 
-- Testwünsche löschen: `select mw_reset();`
+- Testwünsche löschen: im Probelauf der Knopf „Reset“ in der DJ-Ansicht (oder `select mw_reset();`)
 - Der Laptop braucht Internet, auch wenn er am Soundcraft-Pult hängt.
 
 ## Regeln, die man kennen sollte
@@ -35,7 +35,8 @@ Gäste scannen den QR-Code, suchen ein Lied und schicken es ab. Der DJ sieht die
 - Das Limit hängt am Browser des Handys. Wer Browserdaten löscht oder im privaten Fenster surft, bekommt neue Wünsche.
 - Wird ein mit „Nein“ markiertes Lied nochmal gewünscht, steigt dort nur der Zähler.
 - Gäste sehen auf ihrer Seite den Stand ihrer eigenen Wünsche. Änderungen erscheinen dort 10 Sekunden nach dem Klick des DJs.
-- „Export“ speichert alle gespielten Lieder des Abends als Excel-Datei, mit der Anzahl der Wünsche. Vor `mw_reset()` exportieren.
+- „Export“ speichert alle gespielten Lieder des Abends als Excel-Datei, mit der Anzahl der Wünsche. Das zweite Blatt enthält die Statistik. Vor dem nächsten Reset exportieren.
+- „Party starten“ leert den Probelauf und beginnt die Statistik (ohne Namen und Grüße). Danach gibt es keinen Reset mehr, bis die Party in der Statistik mit der PIN beendet wird.
 - Nach 10 falschen PINs sind neue Anmeldungen 10 Minuten gesperrt. Wer angemeldet ist, bleibt drin.
 
 ## Serato und Playlist
