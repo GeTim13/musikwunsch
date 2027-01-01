@@ -27,6 +27,7 @@ button:disabled { opacity: .5; cursor: default; }
 .gast h1 { font-size: 34px; line-height: 1.1; font-weight: 700; font-style: normal; text-transform: uppercase; letter-spacing: 0; text-align: center; text-shadow: 0 2px 14px #0b0703, 0 0 4px #0b0703; }
 .gast h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: 0; }
 .gast .mitte { text-align: center; }
+.gast .dank { margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
 .gast form, .gast .liste { display: flex; flex-direction: column; gap: 10px; }
 .gast .liste { gap: 0; }
 .gast #freitext, .gast #abschluss { gap: 8px; }
