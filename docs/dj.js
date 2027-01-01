@@ -319,8 +319,8 @@
     const pick = (id, text) => el("button", { type: "button", class: "knopf" + (id === pastId ? " an" : ""), "aria-pressed": String(id === pastId), onclick: () => { pastId = id; render(); } }, text);
     const top = (title, list, line) => el("div", {}, el("h2", {}, title), list.length ? el("ol", {}, ...list.map(line)) : el("p", {}, "Noch nichts."));
     $("zahlen").replaceChildren(...[
-      stats.past.length ? el("div", { class: "wahl" }, el("span", { class: "reihe" }, pick(null, stats.party_at ? "Heute" : "Probelauf"), ...stats.past.map((p) => pick(p.id, day(p.party_at))))) : null,
-      el("p", { class: "neben" }, old ? `Party vom ${day(old.party_at)}, ${time(old.party_at)} bis ${time(old.ended_at)} Uhr` : stats.party_at ? `Party läuft seit ${time(stats.party_at)} Uhr` : "Vorschau aus dem Probelauf. Diese Zahlen werden nicht gespeichert."),
+      stats.past.length ? el("div", { class: "wahl" }, el("span", { class: "reihe" }, pick(null, stats.party_at ? "Heute" : "Probelauf"), ...stats.past.map((p) => pick(p.id, p.name ?? day(p.party_at))))) : null,
+      el("p", { class: "neben" }, old ? `${old.name ? old.name + ", Party" : "Party"} vom ${day(old.party_at)}, ${time(old.party_at)} bis ${time(old.ended_at)} Uhr` : stats.party_at ? `Party läuft seit ${time(stats.party_at)} Uhr` : "Vorschau aus dem Probelauf. Diese Zahlen werden nicht gespeichert."),
       el("div", { class: "fakten" }, fact(s.wuensche, "Wünsche"), fact(s.handys, "Handys"), fact(s.gespielt, "Lieder gespielt"),
         fact(s.erfuellt, "Wunschlieder gespielt" + share(s.erfuellt)), fact(s.abgelehnt, "abgelehnt" + share(s.abgelehnt)), fact(s.warten === null ? "–" : s.warten + " min", "typische Wartezeit")),
       el("div", { class: "tops" },
